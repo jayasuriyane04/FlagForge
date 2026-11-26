@@ -1,12 +1,14 @@
 """Unit tests for the deterministic crypto primitives (no LLM, no tools)."""
 import base64
 
-from flagforge.solvers.crypto.encodings import decode_chains, try_hex, try_base64
-from flagforge.solvers.crypto.classical import caesar_all, rot13, atbash, vigenere_decrypt
+from flagforge.solvers.crypto.classical import atbash, caesar_all, rot13, vigenere_decrypt
+from flagforge.solvers.crypto.encodings import decode_chains
+from flagforge.solvers.crypto.rsa import RSAParams, attempt_rsa, inverse
 from flagforge.solvers.crypto.xor import (
-    single_byte_xor, xor_bytes, recover_key_from_crib, break_repeating_xor,
+    recover_key_from_crib,
+    single_byte_xor,
+    xor_bytes,
 )
-from flagforge.solvers.crypto.rsa import parse_rsa, attempt_rsa, RSAParams, inverse
 
 
 def test_base64_roundtrip_decode():
@@ -73,6 +75,8 @@ def test_rsa_small_factor_decrypt():
     d = inverse(e, phi)
     m = 65
     c = pow(m, e, n)
+    # sanity: our modular inverse is correct, then the attack must recover m
+    assert (e * d) % phi == 1
     res = attempt_rsa(RSAParams(n=n, e=e, c=c))
     assert res["plaintext"] is not None
     assert int.from_bytes(res["plaintext"], "big") == m

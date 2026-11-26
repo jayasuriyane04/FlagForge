@@ -35,3 +35,19 @@ include = ["flagforge*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+# E501 (line length) is not enforced: several readable lines (tables, prompts,
+# argv) exceed 100 cols intentionally. Everything else is enforced.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# The challenge generator uses compact `a; b` setup lines and some in-function imports.
+"challenges/generate.py" = ["E402", "E702"]
+# Tests manipulate sys.path before importing fixtures.
+"tests/*" = ["E402"]

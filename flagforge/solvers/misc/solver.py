@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from ...models import Category, FlagCandidate
-from ..base import Solver, SolveContext, SolverResult
+from ..base import SolveContext, Solver, SolverResult
 
 
 class MiscSolver(Solver):

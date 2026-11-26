@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import re
 
-from ..models import Category, Challenge, ReconFinding, ReconReport
 from ..analysis import scan_embedded
-from ..utils.bytes_util import shannon_entropy, extract_strings, printable_ratio
+from ..models import Category, Challenge, ReconFinding, ReconReport
+from ..utils.bytes_util import extract_strings, printable_ratio, shannon_entropy
 from ..utils.logging import get_logger
 
 log = get_logger("agent.recon")

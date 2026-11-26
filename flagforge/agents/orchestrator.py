@@ -3,21 +3,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
+from ..analysis import identify_kind
 from ..config import Settings
 from ..models import (
-    Category, Challenge, Classification, PlannedStep, ReconReport,
-    Session, SolveResult, Stage,
+    Challenge,
+    Classification,
+    PlannedStep,
+    ReconReport,
+    Session,
+    SolveResult,
+    Stage,
 )
-from ..analysis import identify_kind
 from ..models.challenge import Artifact
 from ..solvers import SolveContext
 from ..utils.logging import get_logger
-from .reconnaissance import ReconnaissanceAgent
 from .classifier import ClassificationAgent
-from .planner import PlanningAgent
 from .executor import ExecutionAgent
-from .verifier import VerificationAgent
+from .planner import PlanningAgent
+from .reconnaissance import ReconnaissanceAgent
 from .reporter import ReportingAgent
+from .verifier import VerificationAgent
 
 log = get_logger("agent.orchestrator")
 
@@ -40,8 +45,8 @@ class Orchestrator:
     def __init__(self, settings: Settings, llm=None, tools=None):
         self.settings = settings
         self.llm = llm
-        from ..tools import default_registry
         from ..sandbox import Sandbox
+        from ..tools import default_registry
         self.tools = tools or default_registry()
         self.sandbox = Sandbox(settings)
         self.recon_agent = ReconnaissanceAgent()

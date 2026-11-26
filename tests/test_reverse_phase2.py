@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "challenges"))
 import generate  # noqa: E402  (test fixture builder; no side effects on import)
 
-from flagforge.solvers.reverse.static_analysis import elf_summary, analyze_binary
+from flagforge.solvers.reverse.static_analysis import analyze_binary, elf_summary
 
 
 def test_minimal_elf_parses_rodata(tmp_path):

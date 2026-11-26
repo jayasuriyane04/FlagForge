@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from ...models import Category, FlagCandidate
 from ...tools import run_command
-from ..base import Solver, SolveContext, SolverResult
 from ...utils.bytes_util import extract_strings
-from .lsb import lsb_candidates_text, wav_lsb_text, trailing_data, have_pil
+from ..base import SolveContext, Solver, SolverResult
+from .lsb import have_pil, lsb_candidates_text, trailing_data, wav_lsb_text
 
 
 class StegoSolver(Solver):

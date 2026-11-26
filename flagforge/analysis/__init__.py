@@ -2,9 +2,9 @@
 
 from .signatures import (
     SIGNATURES,
+    carve,
     identify_kind,
     scan_embedded,
-    carve,
 )
 
 __all__ = ["SIGNATURES", "identify_kind", "scan_embedded", "carve"]

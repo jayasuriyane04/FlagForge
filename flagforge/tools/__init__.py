@@ -1,7 +1,7 @@
 """External tool registry and safe command execution."""
 
+from .registry import ToolRegistry, ToolSpec, default_registry
 from .runner import CommandResult, run_command
-from .registry import ToolSpec, ToolRegistry, default_registry
 
 __all__ = [
     "CommandResult",

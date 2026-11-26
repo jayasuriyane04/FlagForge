@@ -4,8 +4,8 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from .models import Artifact, Challenge
 from .analysis import identify_kind
+from .models import Artifact, Challenge
 from .utils.logging import get_logger
 
 log = get_logger("ingest")

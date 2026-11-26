@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urljoin, urlparse
 
 from ...models import Category, FlagCandidate
-from ..base import Solver, SolveContext, SolverResult
+from ..base import SolveContext, Solver, SolverResult
 
 _URL_RE = re.compile(r"https?://[^\s'\"<>]+")
 # Only these hosts are treated as implicitly-authorized local challenge targets.

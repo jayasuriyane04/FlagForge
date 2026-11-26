@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from ...models import Category, FlagCandidate
 from ...tools import run_command
-from ..base import Solver, SolveContext, SolverResult
-from .static_analysis import elf_summary, pe_summary, analyze_binary
+from ..base import SolveContext, Solver, SolverResult
+from .static_analysis import analyze_binary, elf_summary, pe_summary
 
 
 class ReverseSolver(Solver):

@@ -5,7 +5,10 @@ import zipfile
 import zlib
 
 from flagforge.solvers.forensics.parsers import (
-    read_pcap, png_text_chunks, extract_archive, pdf_text,
+    extract_archive,
+    pdf_text,
+    png_text_chunks,
+    read_pcap,
 )
 
 

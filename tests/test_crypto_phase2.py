@@ -1,6 +1,8 @@
 """Phase 2 crypto: automatic Vigenere key recovery + affine cipher."""
 from flagforge.solvers.crypto.classical import (
-    vigenere_auto, vigenere_decrypt, affine_decrypt, affine_all,
+    affine_all,
+    affine_decrypt,
+    vigenere_auto,
 )
 
 

@@ -1,9 +1,9 @@
 """Phase 3: reporting includes a reasoning timeline and session history."""
 import base64
 
+from flagforge.agents import Orchestrator
 from flagforge.config import Settings
 from flagforge.ingest import ingest
-from flagforge.agents import Orchestrator
 from flagforge.memory import SessionStore
 
 

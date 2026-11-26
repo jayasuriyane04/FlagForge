@@ -4,8 +4,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..models import Category, Challenge, FlagCandidate, ReconReport, Session
 from ..config import Settings
+from ..models import Category, Challenge, FlagCandidate, ReconReport, Session
 from ..tools import ToolRegistry
 from ..utils.flags import find_flags
 

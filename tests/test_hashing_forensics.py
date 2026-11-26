@@ -2,9 +2,9 @@
 import hashlib
 import zipfile
 
-from flagforge.solvers.hashing.identify import identify, find_hashes
+from flagforge.analysis.signatures import carve, identify_kind, scan_embedded
 from flagforge.solvers.hashing.crack import crack
-from flagforge.analysis.signatures import identify_kind, scan_embedded, carve
+from flagforge.solvers.hashing.identify import find_hashes, identify
 
 
 def test_identify_md5_and_sha256():

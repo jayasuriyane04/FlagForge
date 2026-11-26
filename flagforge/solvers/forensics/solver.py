@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ...analysis import carve, scan_embedded
 from ...models import Category, FlagCandidate
-from ...analysis import scan_embedded, carve
 from ...tools import run_command
-from ..base import Solver, SolveContext, SolverResult
-from .parsers import read_pcap, png_text_chunks, extract_archive, pdf_text
+from ..base import SolveContext, Solver, SolverResult
+from .parsers import extract_archive, pdf_text, png_text_chunks, read_pcap
 
 
 class ForensicsSolver(Solver):

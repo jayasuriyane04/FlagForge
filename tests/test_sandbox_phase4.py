@@ -39,12 +39,13 @@ def test_pwn_solver_degrades_without_sandbox(tmp_path):
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "challenges"))
     import generate
+
+    from flagforge.agents.reconnaissance import ReconnaissanceAgent
     from flagforge.ingest import ingest
+    from flagforge.models import Session
     from flagforge.solvers import SolveContext
     from flagforge.solvers.pwn import PwnSolver
-    from flagforge.agents.reconnaissance import ReconnaissanceAgent
     from flagforge.tools import default_registry
-    from flagforge.models import Session
 
     p = tmp_path / "prog"
     p.write_bytes(generate.make_minimal_elf(b"flag{pwn_static}\x00"))

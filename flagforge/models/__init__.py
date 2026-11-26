@@ -1,16 +1,16 @@
 """Core data models shared across all FlagForge components."""
 
-from .enums import Category, Stage, Confidence
 from .challenge import Artifact, Challenge
+from .enums import Category, Confidence, Stage
 from .result import (
+    Classification,
+    FlagCandidate,
+    Plan,
+    PlannedStep,
     ReconFinding,
     ReconReport,
-    Classification,
-    PlannedStep,
-    Plan,
-    FlagCandidate,
-    StepOutcome,
     SolveResult,
+    StepOutcome,
 )
 from .session import ActionRecord, Session
 

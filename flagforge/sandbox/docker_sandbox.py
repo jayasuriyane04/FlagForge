@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..config import Settings
-from ..tools.runner import run_command, CommandResult
+from ..tools.runner import CommandResult, run_command
 from ..utils.logging import get_logger
 
 log = get_logger("sandbox")

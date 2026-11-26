@@ -1,15 +1,20 @@
 from __future__ import annotations
 
 from ...models import Category, FlagCandidate
-from ..base import Solver, SolveContext, SolverResult
-from .encodings import decode_chains, try_hex, try_base64
+from ..base import SolveContext, Solver, SolverResult
 from .classical import (
-    caesar_all, rot13, atbash, rail_fence_all, vigenere_try_keys,
-    vigenere_auto, affine_all,
+    affine_all,
+    atbash,
+    caesar_all,
+    rail_fence_all,
+    rot13,
+    vigenere_auto,
+    vigenere_try_keys,
 )
-from .xor import single_byte_xor, break_repeating_xor, recover_key_from_crib, xor_with_key
-from .rsa import parse_rsa, attempt_rsa
+from .encodings import decode_chains, try_base64, try_hex
+from .rsa import attempt_rsa, parse_rsa
 from .scoring import english_score
+from .xor import break_repeating_xor, recover_key_from_crib, single_byte_xor, xor_with_key
 
 _CRYPTO_WORDS = ("cipher", "encode", "decode", "decrypt", "encrypt", "rsa", "xor",
                  "base64", "base32", "caesar", "rot", "vigenere", "key", "crypto")

@@ -2,14 +2,12 @@
 import base64
 import hashlib
 
-import pytest
-
+from flagforge.agents import ClassificationAgent, Orchestrator, ReconnaissanceAgent
 from flagforge.config import Settings
 from flagforge.ingest import ingest
-from flagforge.agents import Orchestrator, ReconnaissanceAgent, ClassificationAgent
 from flagforge.models import Category
-from flagforge.tools import default_registry
 from flagforge.sandbox import Sandbox
+from flagforge.tools import default_registry
 
 
 def _solve(path, tmp_path, **kw):

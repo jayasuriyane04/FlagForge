@@ -1,15 +1,15 @@
 """Phase 3: adaptive replanning + constrained LLM strategist."""
 import base64
 
-from flagforge.config import Settings
-from flagforge.ingest import ingest
 from flagforge.agents import Orchestrator
+from flagforge.agents.classifier import ClassificationAgent
 from flagforge.agents.planner import PlanningAgent
 from flagforge.agents.reconnaissance import ReconnaissanceAgent
-from flagforge.agents.classifier import ClassificationAgent
+from flagforge.config import Settings
+from flagforge.ingest import ingest
+from flagforge.models import Session
 from flagforge.solvers import SolveContext
 from flagforge.tools import default_registry
-from flagforge.models import Session
 
 
 class MockLLM:

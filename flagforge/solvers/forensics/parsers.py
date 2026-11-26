@@ -7,11 +7,11 @@ from __future__ import annotations
 
 import bz2
 import gzip
+import re
 import struct
 import tarfile
 import zipfile
 import zlib
-import re
 from pathlib import Path
 
 

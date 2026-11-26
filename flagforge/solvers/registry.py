@@ -5,13 +5,13 @@ from functools import lru_cache
 from ..models.enums import Category
 from .base import Solver
 from .crypto import CryptoSolver
-from .hashing import HashingSolver
 from .forensics import ForensicsSolver
-from .steganography import StegoSolver
-from .reverse import ReverseSolver
-from .web import WebSolver
-from .pwn import PwnSolver
+from .hashing import HashingSolver
 from .misc import MiscSolver
+from .pwn import PwnSolver
+from .reverse import ReverseSolver
+from .steganography import StegoSolver
+from .web import WebSolver
 
 
 def all_solvers() -> list[Solver]:

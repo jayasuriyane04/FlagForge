@@ -19,10 +19,10 @@ import uuid
 from collections import defaultdict
 from pathlib import Path
 
+from flagforge.agents import Orchestrator
 from flagforge.config import load_settings
 from flagforge.config.settings import sessions_dir
 from flagforge.ingest import ingest
-from flagforge.agents import Orchestrator
 
 ROOT = Path(__file__).resolve().parent.parent
 CHALLENGES = ROOT / "challenges"

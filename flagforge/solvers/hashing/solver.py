@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-import hashlib
-
 from ...models import Category, FlagCandidate
-from ..base import Solver, SolveContext, SolverResult
-from .identify import find_hashes
+from ..base import SolveContext, Solver, SolverResult
 from .crack import crack, default_wordlists
-from .external import run_john, run_hashcat
+from .external import run_hashcat, run_john
+from .identify import find_hashes
 
 
 class HashingSolver(Solver):

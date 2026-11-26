@@ -8,14 +8,14 @@ from typing import Optional
 import typer
 
 from .. import __version__
-from ..config import load_settings, config_path
+from ..agents import ClassificationAgent, Orchestrator, ReconnaissanceAgent
+from ..config import config_path, load_settings
 from ..config.settings import sessions_dir
 from ..ingest import ingest
-from ..agents import Orchestrator, ReconnaissanceAgent, ClassificationAgent
 from ..llm import build_llm
 from ..memory import SessionStore
-from ..tools import default_registry
 from ..sandbox import Sandbox
+from ..tools import default_registry
 from . import display
 from .display import console
 
@@ -112,13 +112,18 @@ def analyze(path: str = typer.Argument(..., help="File/dir/zip to inspect (recon
 
     from rich.table import Table
     t = Table(title="Artifacts", header_style="bold")
-    t.add_column("name"); t.add_column("kind"); t.add_column("size", justify="right"); t.add_column("entropy", justify="right")
+    t.add_column("name")
+    t.add_column("kind")
+    t.add_column("size", justify="right")
+    t.add_column("entropy", justify="right")
     for a in challenge.artifacts:
         t.add_row(a.name, a.kind, str(a.size), str(recon.entropy_by_artifact.get(a.name, "-")))
     console.print(t)
 
     t2 = Table(title="Findings", header_style="bold")
-    t2.add_column("artifact"); t2.add_column("kind", style="dim"); t2.add_column("summary", overflow="fold")
+    t2.add_column("artifact")
+    t2.add_column("kind", style="dim")
+    t2.add_column("summary", overflow="fold")
     for f in recon.findings:
         t2.add_row(f.artifact, f.kind, f.summary)
     console.print(t2)
@@ -134,8 +139,10 @@ def tools():
     reg = default_registry()
     display.banner()
     t = Table(title="Tool registry", header_style="bold")
-    t.add_column("tool"); t.add_column("status", justify="center")
-    t.add_column("categories", style="dim"); t.add_column("note", overflow="fold", style="dim")
+    t.add_column("tool")
+    t.add_column("status", justify="center")
+    t.add_column("categories", style="dim")
+    t.add_column("note", overflow="fold", style="dim")
     for spec in reg.all():
         status = "[green]✓ available[/]" if spec.available else "[red]✗ missing[/]"
         cats = ",".join(c.value for c in spec.categories)
@@ -228,7 +235,9 @@ def sessions():
     from rich.table import Table
     store = SessionStore()
     t = Table(title="Sessions", header_style="bold")
-    t.add_column("id"); t.add_column("solved", justify="center"); t.add_column("flag", overflow="fold")
+    t.add_column("id")
+    t.add_column("solved", justify="center")
+    t.add_column("flag", overflow="fold")
     t.add_column("source", overflow="fold", style="dim")
     for s in store.list_sessions():
         t.add_row(s["session_id"], "✓" if s["solved"] else "—", s.get("flag") or "-", str(s["source"]))

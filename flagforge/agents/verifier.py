@@ -3,7 +3,13 @@ from __future__ import annotations
 import hashlib
 
 from ..models import FlagCandidate
-from ..utils.flags import build_flag_regex, build_user_regex, has_known_prefix, clean_body, plausibility
+from ..utils.flags import (
+    build_flag_regex,
+    build_user_regex,
+    clean_body,
+    has_known_prefix,
+    plausibility,
+)
 from ..utils.logging import get_logger
 
 log = get_logger("agent.verify")

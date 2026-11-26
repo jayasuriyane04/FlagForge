@@ -4,9 +4,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from flagforge.agents import Orchestrator
 from flagforge.config import Settings
 from flagforge.ingest import ingest
-from flagforge.agents import Orchestrator
 from flagforge.solvers.web.solver import WebSolver
 
 FLAG = "flag{robots_led_me_here}"

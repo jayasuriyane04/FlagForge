@@ -1,9 +1,11 @@
 """Tests for flag detection and the verifier's false-positive guards."""
-from flagforge.utils.flags import (
-    find_flags, has_known_prefix, clean_body, build_user_regex,
-)
-from flagforge.models import FlagCandidate
 from flagforge.agents.verifier import VerificationAgent
+from flagforge.models import FlagCandidate
+from flagforge.utils.flags import (
+    clean_body,
+    find_flags,
+    has_known_prefix,
+)
 
 
 def test_find_flags_basic():

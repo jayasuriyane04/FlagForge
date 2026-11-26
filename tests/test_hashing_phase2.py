@@ -1,11 +1,14 @@
 """Phase 2 hashing: rule mangling, format id, external-tool parsers."""
 import hashlib
 
-from flagforge.solvers.hashing.crack import crack, _mangle, default_wordlists
-from flagforge.solvers.hashing.identify import identify
+from flagforge.solvers.hashing.crack import _mangle, crack, default_wordlists
 from flagforge.solvers.hashing.external import (
-    parse_john_show, parse_hashcat_potfile, HASHCAT_MODES, JOHN_FORMATS,
+    HASHCAT_MODES,
+    JOHN_FORMATS,
+    parse_hashcat_potfile,
+    parse_john_show,
 )
+from flagforge.solvers.hashing.identify import identify
 
 
 def test_mangle_includes_rules():

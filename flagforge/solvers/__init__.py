@@ -1,7 +1,7 @@
 """Category-specific solver modules and the solver registry."""
 
-from .base import Solver, SolveContext, SolverResult
-from .registry import all_solvers, solver_map, solvers_for, get_solver
+from .base import SolveContext, Solver, SolverResult
+from .registry import all_solvers, get_solver, solver_map, solvers_for
 
 __all__ = [
     "Solver",
