@@ -43,7 +43,9 @@ pip install -e .
 ```
 
 Python 3.10+ required. Core deps: `typer`, `rich`, `requests`, `pycryptodome`,
-`pyelftools`, `pefile`. `pillow` enables LSB steganography.
+`pyelftools`, `pefile`. Optional extras add more power:
+`pip install flagforge[all]` (Pillow stego + pyzipper encrypted ZIPs),
+`flagforge[pwn]` (pwntools checksec/ROP), `flagforge[memory]` (Volatility 3).
 
 You can always run it without installing:
 
@@ -140,13 +142,13 @@ arbitrary command. The full reasoning timeline is saved and viewable with
 
 | Category | Deterministic (built-in) | Optional external tools |
 |---|---|---|
-| Cryptography | base16/32/64/85, hex, binary, URL (layered); Caesar/ROT/Atbash/rail-fence; **Vigenère auto key-recovery** (IoC + frequency) & wordlist; **affine**; single & repeating XOR, crib attacks; RSA weak-parameter attacks (small factor, Fermat, low-exponent root) | — |
+| Cryptography | base16/32/58/64/64url/85, hex, binary, URL (layered); Caesar/ROT13/**ROT47**/Atbash/rail-fence; **Vigenère auto key-recovery** (IoC + frequency) & wordlist; **affine**; **Morse/A1Z26**; single & repeating XOR, crib attacks; RSA weak-params (small factor, Fermat, low-exp root, **common modulus**, **Wiener**); **JWT** decode (alg=none) | — |
 | Hash cracking | hash id (incl. bcrypt/argon2/phpass/django) + hashlib dictionary with **leet/reversal/suffix rules**, wordlist auto-detect | **John, Hashcat** (bcrypt/\*crypt/NTLM) |
-| Forensics | recursive zip/gz/bz2/tar extraction, embedded-file carving, **pcap payloads**, **PNG tEXt/zTXt/iTXt chunks**, **PDF streams** | ExifTool, Binwalk, TShark, Volatility |
+| Forensics | recursive zip/gz/bz2/tar extraction, **password-ZIP cracking**, embedded-file carving, **pcap payloads**, **PNG tEXt/zTXt/iTXt**, **PDF streams**, **memory-dump strings** | ExifTool, Binwalk, TShark, **Volatility 3** |
 | Steganography | PNG/BMP LSB (RGB/R/G/B × bit order), **WAV sample LSB**, **trailing data after image EOF** | zsteg, steghide |
 | Reverse | ELF (pyelftools) + PE (pefile) static analysis, strings, symbols, **comparison/credential & dangerous-call detection** | radare2, objdump |
-| Binary exploitation | static triage: PIE/canary/risky-calls (checksec-style); **sandboxed dynamic run** | checksec, pwntools (+ sandbox) |
-| Web | inspect **authorized** targets: body/headers/cookies/comments, **endpoint discovery + robots.txt following** | — |
+| Binary exploitation | static triage: PIE/canary/risky-calls; **pwntools checksec + ROP gadgets**; **sandboxed dynamic run** | **pwntools**, checksec (+ sandbox) |
+| Web | inspect **authorized** targets: body/headers/cookies/comments, **endpoint discovery + robots.txt**, **JWT** in cookies | — |
 | Misc | always-on plain-sight flag scan | — |
 
 Missing external tools are detected at startup and simply routed around.

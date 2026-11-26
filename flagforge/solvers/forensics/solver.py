@@ -7,6 +7,14 @@ from ...models import Category, FlagCandidate
 from ...tools import run_command
 from ..base import SolveContext, Solver, SolverResult
 from ..hashing.crack import default_wordlists, iter_wordlist
+from .memory import (
+    DEFAULT_PLUGINS,
+    big_strings,
+    build_vol_argv,
+    have_volatility,
+    is_memory_dump,
+    vol_exe,
+)
 from .parsers import (
     crack_zip,
     extract_archive,
@@ -31,6 +39,11 @@ class ForensicsSolver(Solver):
             score += 0.4
         if ctx.recon.embedded_signatures:
             score += 0.2
+        if any(is_memory_dump(a.path) for a in ctx.challenge.files):
+            score += 0.5
+        desc = (ctx.challenge.description or "").lower()
+        if any(w in desc for w in ("memory", "volatility", "dump", "pcap", "forensic")):
+            score += 0.3
         return min(score, 1.0)
 
     def solve(self, ctx: SolveContext, params: dict) -> SolverResult:
@@ -85,6 +98,11 @@ class ForensicsSolver(Solver):
                     candidates.extend(ctx.scan(text, f"forensics:pdf[{art.name}]", 0.85))
                     notes.append(f"{art.name}: extracted PDF stream text")
 
+            # Memory dumps: streaming strings scan + Volatility 3 plugins.
+            desc = (ctx.challenge.description or "").lower()
+            if is_memory_dump(art.path) or any(w in desc for w in ("memory", "volatility", " dump")):
+                candidates.extend(self._memory(ctx, art, notes))
+
             # 2) Carve embedded files.
             embedded = scan_embedded(data)
             if embedded:
@@ -106,6 +124,29 @@ class ForensicsSolver(Solver):
             notes=notes,
             artifacts_written=written,
         )
+
+    def _memory(self, ctx: SolveContext, art, notes: list[str]) -> list[FlagCandidate]:
+        cands: list[FlagCandidate] = []
+        # 1) Streaming strings scan (works without Volatility).
+        strings_blob = big_strings(art.path)
+        if strings_blob:
+            cands.extend(ctx.scan(strings_blob, f"forensics:memstrings[{art.name}]", 0.8))
+            notes.append(f"{art.name}: memory strings scanned ({len(strings_blob)} chars)")
+        # 2) Volatility 3 plugins, when the `vol` CLI is installed.
+        if have_volatility(ctx.tools):
+            exe = vol_exe(ctx.tools)
+            ran = 0
+            for plugin in DEFAULT_PLUGINS:
+                r = run_command(build_vol_argv(exe, art.path, plugin),
+                                timeout=max(ctx.settings.command_timeout_s, 120))
+                if r.ok and r.combined.strip():
+                    cands.extend(ctx.scan(r.combined, f"forensics:vol[{plugin}][{art.name}]", 0.85))
+                    ran += 1
+            notes.append(f"{art.name}: ran {ran}/{len(DEFAULT_PLUGINS)} Volatility plugin(s)")
+        else:
+            notes.append(f"{art.name}: memory dump — install Volatility 3 "
+                         "(flagforge[memory]) for plugin analysis")
+        return cands
 
 
 def _run_external(ctx: SolveContext, art, notes: list[str]) -> list[FlagCandidate]:
