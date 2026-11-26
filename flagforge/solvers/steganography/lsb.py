@@ -35,8 +35,11 @@ def extract_lsb_variants(path, max_bits: int = 400_000) -> list[tuple[str, bytes
     except Exception:
         return []
 
-    pixels = list(img.getdata())
-    nch = len(pixels[0]) if pixels and isinstance(pixels[0], (tuple, list)) else 1
+    # Read raw interleaved channel bytes (R,G,B[,A],...) — stable across Pillow
+    # versions, unlike the deprecated getdata().
+    raw = img.tobytes()
+    nch = len(img.getbands()) or 1
+    npix = len(raw) // nch
     results: list[tuple[str, bytes]] = []
 
     # Channel selections to try.
@@ -49,11 +52,11 @@ def extract_lsb_variants(path, max_bits: int = 400_000) -> list[tuple[str, bytes
     for name, chans in channel_sets.items():
         for msb_first in (True, False):
             bits: list[int] = []
-            for px in pixels:
-                vals = px if isinstance(px, (tuple, list)) else (px,)
+            for p in range(npix):
+                base = p * nch
                 for ci in chans:
-                    if ci < len(vals):
-                        bits.append(vals[ci] & 1)
+                    if ci < nch:
+                        bits.append(raw[base + ci] & 1)
                 if len(bits) >= max_bits:
                     break
             if not msb_first:
