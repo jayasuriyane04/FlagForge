@@ -5,7 +5,8 @@ import hashlib
 from ...models import Category, FlagCandidate
 from ..base import Solver, SolveContext, SolverResult
 from .identify import find_hashes
-from .crack import crack
+from .crack import crack, default_wordlists
+from .external import run_john, run_hashcat
 
 
 class HashingSolver(Solver):
@@ -33,12 +34,18 @@ class HashingSolver(Solver):
         candidates: list[FlagCandidate] = []
         notes: list[str] = []
         cracked = 0
+        wordlists = list(ctx.settings.wordlists) + default_wordlists()
         for info in hashes[:50]:
             if not info.crackable_here:
-                notes.append(f"{info.value[:20]}… identified as {', '.join(info.candidates)} "
-                             f"(needs {_ext_tool(info.candidates)})")
+                ext = self._external_crack(ctx, info, wordlists, notes)
+                if ext:
+                    cracked += 1
+                    candidates.append(ext)
+                else:
+                    notes.append(f"{info.value[:20]}… identified as {', '.join(info.candidates)} "
+                                 f"(needs {_ext_tool(info.candidates)})")
                 continue
-            res = crack(info.value, info.candidates, ctx.settings.wordlists)
+            res = crack(info.value, info.candidates, wordlists)
             if res:
                 cracked += 1
                 # Cryptographic proof: digest(plaintext) == hash.
@@ -62,6 +69,34 @@ class HashingSolver(Solver):
         return SolverResult(ok=bool(candidates), summary=summary,
                             candidates=candidates, notes=notes,
                             discoveries={"hashes_found": len(hashes), "cracked": cracked})
+
+
+    def _external_crack(self, ctx: SolveContext, info, wordlists, notes):
+        """Use John/Hashcat for formats hashlib can't handle, if installed."""
+        reg = ctx.tools
+        algo = info.candidates[0]
+        timeout = max(ctx.settings.command_timeout_s, 120)
+        for tool, runner in (("john", run_john), ("hashcat", run_hashcat)):
+            if not reg.is_available(tool):
+                continue
+            exe = reg.get(tool).resolved_path
+            try:
+                cracked = runner(exe, [info.value], algo, wordlists, timeout)
+            except Exception as exc:
+                notes.append(f"{tool} failed on {info.value[:16]}…: {exc}")
+                continue
+            # Match the cracked plaintext back to this hash (tools may key by
+            # the full hash or a username field).
+            for key, pt in cracked.items():
+                if key in info.value or info.value in key or len(cracked) == 1:
+                    notes.append(f"{tool} CRACKED {info.value[:16]}… ({algo}) = '{pt}'")
+                    found = ctx.scan(pt, f"hashing:{tool}-{algo}", 0.95)
+                    if found:
+                        return found[0]
+                    return FlagCandidate(value=pt, source=f"hashing:{tool}-{algo}",
+                                         confidence=0.9, verified=True,
+                                         evidence=f"{tool} cracked {algo}: {info.value[:24]}…")
+        return None
 
 
 def _ext_tool(algos: list[str]) -> str:

@@ -24,6 +24,12 @@ _PREFIX = [
     (re.compile(r"^\$6\$"), "sha512crypt"),
     (re.compile(r"^\$apr1\$"), "apache-md5"),
     (re.compile(r"^\{SHA\}"), "ldap-sha1"),
+    (re.compile(r"^\$argon2(id|i|d)\$"), "argon2"),
+    (re.compile(r"^\$y\$"), "yescrypt"),
+    (re.compile(r"^\$sha1\$"), "sha1crypt"),
+    (re.compile(r"^\$P\$|^\$H\$"), "phpass"),
+    (re.compile(r"^pbkdf2_sha256\$"), "django-pbkdf2"),
+    (re.compile(r"^sha1\$"), "django-sha1"),
 ]
 
 # algorithms we can actually crack with hashlib locally

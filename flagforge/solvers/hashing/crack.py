@@ -37,14 +37,37 @@ def supported_algos(algos: list[str]) -> list[str]:
     return ok
 
 
+_LEET = str.maketrans({"a": "@", "e": "3", "i": "1", "o": "0", "s": "$", "t": "7"})
+
+
 def _mangle(word: str):
-    yield word
-    yield word.capitalize()
-    yield word.upper()
-    yield word + "!"
-    yield word + "123"
+    """Yield rule-based variants of a word (bounded, de-duplicated)."""
+    seen = set()
+    variants = [
+        word, word.capitalize(), word.upper(), word.lower(),
+        word + "!", word + "123", word + "1", word + "!!",
+        word[::-1], word.translate(_LEET),
+    ]
     for y in range(2015, 2027):
-        yield word + str(y)
+        variants.append(word + str(y))
+    for v in variants:
+        if v not in seen:
+            seen.add(v)
+            yield v
+
+
+# Well-known wordlist locations probed automatically (first existing wins).
+_COMMON_WORDLISTS = [
+    "/usr/share/wordlists/rockyou.txt",
+    "/usr/share/wordlists/rockyou.txt.gz",
+    "/usr/share/seclists/Passwords/Leaked-Databases/rockyou.txt",
+    r"C:\wordlists\rockyou.txt",
+]
+
+
+def default_wordlists() -> list[str]:
+    from pathlib import Path
+    return [p for p in _COMMON_WORDLISTS if Path(p).is_file()]
 
 
 @dataclass
