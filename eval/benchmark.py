@@ -65,6 +65,7 @@ def run_one(cdir: Path, meta: dict, settings) -> dict:
         "steps": len(out.result.steps),
         "candidates": len(out.result.candidates),
         "time_s": round(dt, 3),
+        "llm_tokens": getattr(orch.llm, "tokens", 0) if orch.llm else 0,
     }
 
 
@@ -99,18 +100,30 @@ def _summary(results: list[dict]) -> None:
     total = len(results)
     correct = sum(1 for r in results if r["correct"])
     by_cat = defaultdict(lambda: [0, 0])
+    by_diff = defaultdict(lambda: [0, 0])
     for r in results:
         by_cat[r["category"]][1] += 1
+        by_diff[r["difficulty"]][1] += 1
         if r["correct"]:
             by_cat[r["category"]][0] += 1
+            by_diff[r["difficulty"]][0] += 1
 
+    steps = sum(r["steps"] for r in results)
     print("\n" + "=" * 56)
     print(f"  OVERALL SOLVE RATE : {correct}/{total}  ({100*correct/total:.0f}%)")
     print(f"  AVG TIME           : {sum(r['time_s'] for r in results)/total:.3f}s")
-    print(f"  TOTAL STEPS        : {sum(r['steps'] for r in results)}")
+    print(f"  TOTAL / AVG STEPS  : {steps} / {steps/total:.1f}")
+    print(f"  AVG CANDIDATES     : {sum(r['candidates'] for r in results)/total:.1f}")
+    print(f"  LLM TOKENS USED    : {sum(r.get('llm_tokens', 0) for r in results)}")
     print("  BY CATEGORY:")
     for cat, (ok, n) in sorted(by_cat.items()):
-        print(f"    {cat:16s} {ok}/{n}")
+        bar = "#" * ok + "-" * (n - ok)
+        print(f"    {cat:16s} {ok}/{n}  {bar}")
+    print("  BY DIFFICULTY:")
+    for diff in ("easy", "medium", "hard"):
+        if diff in by_diff:
+            ok, n = by_diff[diff]
+            print(f"    {diff:16s} {ok}/{n}")
     print("=" * 56)
     misses = [r["name"] for r in results if not r["correct"]]
     if misses:
