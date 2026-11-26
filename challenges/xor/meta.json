@@ -1,0 +1,9 @@
+{
+  "category": "crypto",
+  "difficulty": "easy",
+  "expected_flag": "flag{xor_single_byte_key_0x42}",
+  "strategy": "hex-decode then brute single-byte XOR",
+  "files": [
+    "cipher.hex"
+  ]
+}

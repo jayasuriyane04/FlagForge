@@ -1,0 +1,9 @@
+{
+  "category": "crypto",
+  "difficulty": "easy",
+  "expected_flag": "flag{base64_is_only_encoding}",
+  "strategy": "recognise + decode base64",
+  "files": [
+    "message.txt"
+  ]
+}

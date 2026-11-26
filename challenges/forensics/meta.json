@@ -1,0 +1,9 @@
+{
+  "category": "forensics",
+  "difficulty": "easy",
+  "expected_flag": "flag{archives_hide_things}",
+  "strategy": "extract archive, scan contents",
+  "files": [
+    "evidence.zip"
+  ]
+}

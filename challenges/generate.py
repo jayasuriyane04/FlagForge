@@ -1,0 +1,144 @@
+"""Generate a suite of local, authorized CTF test challenges.
+
+Run:  python challenges/generate.py
+Each challenge lives in challenges/<name>/ with a meta.json describing the
+expected flag, category, difficulty and intended strategy. meta.json is used
+ONLY by the evaluation harness for scoring — it is never read by the solver.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def write(name: str, meta: dict, files: dict[str, bytes]) -> None:
+    d = ROOT / name
+    d.mkdir(parents=True, exist_ok=True)
+    for fname, data in files.items():
+        (d / fname).write_bytes(data)
+    meta["files"] = list(files.keys())
+    (d / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    print(f"  generated {name}/  ({meta['category']})")
+
+
+def caesar_encrypt(text: str, shift: int) -> str:
+    out = []
+    for c in text:
+        if c.isupper():
+            out.append(chr((ord(c) - 65 + shift) % 26 + 65))
+        elif c.islower():
+            out.append(chr((ord(c) - 97 + shift) % 26 + 97))
+        else:
+            out.append(c)
+    return "".join(out)
+
+
+def vigenere_encrypt(text: str, key: str) -> str:
+    out, ki = [], 0
+    key = key.lower()
+    for c in text:
+        if c.isalpha():
+            shift = ord(key[ki % len(key)]) - 97
+            base = 65 if c.isupper() else 97
+            out.append(chr((ord(c) - base + shift) % 26 + base))
+            ki += 1
+        else:
+            out.append(c)
+    return "".join(out)
+
+
+def make_lsb_png(message: bytes, path: Path, size: int = 96) -> None:
+    from PIL import Image
+    img = Image.new("RGB", (size, size), (120, 120, 120))
+    px = img.load()
+    bits = []
+    for byte in message:
+        for i in range(8):
+            bits.append((byte >> (7 - i)) & 1)   # msb-first, matches extractor
+    idx = 0
+    for y in range(size):
+        for x in range(size):
+            r, g, b = px[x, y]
+            for ci, val in enumerate((r, g, b)):
+                if idx < len(bits):
+                    val = (val & ~1) | bits[idx]
+                    idx += 1
+                if ci == 0:
+                    r = val
+                elif ci == 1:
+                    g = val
+                else:
+                    b = val
+            px[x, y] = (r, g, b)
+    img.save(path)
+
+
+def main() -> None:
+    print("Generating challenges in", ROOT)
+
+    # 1. Base64
+    flag = "flag{base64_is_only_encoding}"
+    write("base64", {"category": "crypto", "difficulty": "easy", "expected_flag": flag,
+                     "strategy": "recognise + decode base64"},
+          {"message.txt": base64.b64encode(flag.encode())})
+
+    # 2. Caesar
+    flag = "flag{et_tu_brute_shift_three}"
+    write("caesar", {"category": "crypto", "difficulty": "easy", "expected_flag": flag,
+                     "strategy": "brute-force 25 Caesar shifts, score English"},
+          {"cipher.txt": caesar_encrypt(flag, 3).encode()})
+
+    # 3. Single-byte XOR (hex encoded)
+    flag = "flag{xor_single_byte_key_0x42}"
+    xored = bytes(b ^ 0x42 for b in flag.encode())
+    write("xor", {"category": "crypto", "difficulty": "easy", "expected_flag": flag,
+                  "strategy": "hex-decode then brute single-byte XOR"},
+          {"cipher.hex": xored.hex().encode()})
+
+    # 4. Vigenere
+    flag = "flag{vigenere_classic_polyalpha}"
+    write("vigenere", {"category": "crypto", "difficulty": "medium", "expected_flag": flag,
+                       "strategy": "try common keys (key=key)"},
+          {"cipher.txt": vigenere_encrypt(flag, "key").encode()})
+
+    # 5. Hash cracking (md5 of a wordlist word)
+    secret = "password123"
+    write("md5crack", {"category": "hashing", "difficulty": "easy", "expected_flag": secret,
+                       "flag_format": None,
+                       "strategy": "identify md5, dictionary attack"},
+          {"hash.txt": hashlib.md5(secret.encode()).hexdigest().encode()})
+
+    # 6. Steganography (LSB hidden payload in a PNG)
+    flag = "flag{lsb_hidden_in_pixels}"
+    png_path = ROOT / "stego" / "image.png"
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    make_lsb_png(flag.encode() + b"\x00", png_path)
+    (ROOT / "stego" / "meta.json").write_text(json.dumps(
+        {"category": "steganography", "difficulty": "medium", "expected_flag": flag,
+         "strategy": "extract RGB LSB plane, msb-first", "files": ["image.png"]}, indent=2),
+        encoding="utf-8")
+    print("  generated stego/  (steganography)")
+
+    # 7. Forensics (flag hidden inside a zipped file)
+    flag = "flag{archives_hide_things}"
+    zpath = ROOT / "forensics" / "evidence.zip"
+    zpath.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zpath, "w") as zf:
+        zf.writestr("notes/readme.txt", "nothing to see here\n")
+        zf.writestr("notes/.secret", f"the flag is {flag}\n")
+    (ROOT / "forensics" / "meta.json").write_text(json.dumps(
+        {"category": "forensics", "difficulty": "easy", "expected_flag": flag,
+         "strategy": "extract archive, scan contents", "files": ["evidence.zip"]}, indent=2),
+        encoding="utf-8")
+    print("  generated forensics/  (forensics)")
+
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()

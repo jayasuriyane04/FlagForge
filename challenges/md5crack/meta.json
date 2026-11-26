@@ -1,0 +1,10 @@
+{
+  "category": "hashing",
+  "difficulty": "easy",
+  "expected_flag": "password123",
+  "flag_format": null,
+  "strategy": "identify md5, dictionary attack",
+  "files": [
+    "hash.txt"
+  ]
+}

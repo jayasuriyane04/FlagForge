@@ -1,0 +1,22 @@
+# virtual envs
+.venv/
+venv/
+env/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# flagforge runtime data
+.flagforge/
+sessions/
+*.log
+eval/last_results.json
+
+# OS
+Thumbs.db
+.DS_Store

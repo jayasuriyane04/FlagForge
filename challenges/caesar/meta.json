@@ -1,0 +1,9 @@
+{
+  "category": "crypto",
+  "difficulty": "easy",
+  "expected_flag": "flag{et_tu_brute_shift_three}",
+  "strategy": "brute-force 25 Caesar shifts, score English",
+  "files": [
+    "cipher.txt"
+  ]
+}

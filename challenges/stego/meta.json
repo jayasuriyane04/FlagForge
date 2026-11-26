@@ -1,0 +1,9 @@
+{
+  "category": "steganography",
+  "difficulty": "medium",
+  "expected_flag": "flag{lsb_hidden_in_pixels}",
+  "strategy": "extract RGB LSB plane, msb-first",
+  "files": [
+    "image.png"
+  ]
+}
