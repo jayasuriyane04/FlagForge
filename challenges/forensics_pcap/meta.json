@@ -1,0 +1,9 @@
+{
+  "category": "forensics",
+  "difficulty": "medium",
+  "expected_flag": "flag{packets_carry_secrets}",
+  "strategy": "read pcap packet payloads",
+  "files": [
+    "capture.pcap"
+  ]
+}

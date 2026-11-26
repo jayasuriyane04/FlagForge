@@ -8,8 +8,10 @@ ONLY by the evaluation harness for scoring — it is never read by the solver.
 from __future__ import annotations
 
 import base64
+import gzip
 import hashlib
 import json
+import struct
 import zipfile
 from pathlib import Path
 
@@ -146,6 +148,39 @@ def main() -> None:
          "strategy": "extract archive, scan contents", "files": ["evidence.zip"]}, indent=2),
         encoding="utf-8")
     print("  generated forensics/  (forensics)")
+
+    # 9. Forensics — flag in a PNG tEXt chunk
+    flag = "flag{metadata_text_chunk}"
+    from PIL import Image
+    from PIL.PngImagePlugin import PngInfo
+    d = ROOT / "forensics_png"; d.mkdir(parents=True, exist_ok=True)
+    meta = PngInfo(); meta.add_text("comment", f"here is the flag: {flag}")
+    Image.new("RGB", (16, 16), (10, 20, 30)).save(d / "meta.png", pnginfo=meta)
+    (d / "meta.json").write_text(json.dumps(
+        {"category": "forensics", "difficulty": "easy", "expected_flag": flag,
+         "strategy": "parse PNG tEXt chunks", "files": ["meta.png"]}, indent=2), encoding="utf-8")
+    print("  generated forensics_png/  (forensics)")
+
+    # 10. Forensics — flag in a pcap packet payload
+    flag = "flag{packets_carry_secrets}"
+    d = ROOT / "forensics_pcap"; d.mkdir(parents=True, exist_ok=True)
+    payload = f"GET /{flag} HTTP/1.1\r\nHost: ctf.local\r\n\r\n".encode()
+    gh = struct.pack("<IHHiIII", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1)
+    rec = struct.pack("<IIII", 0, 0, len(payload), len(payload)) + payload
+    (d / "capture.pcap").write_bytes(gh + rec)
+    (d / "meta.json").write_text(json.dumps(
+        {"category": "forensics", "difficulty": "medium", "expected_flag": flag,
+         "strategy": "read pcap packet payloads", "files": ["capture.pcap"]}, indent=2), encoding="utf-8")
+    print("  generated forensics_pcap/  (forensics)")
+
+    # 11. Forensics — flag in a gzip-compressed file
+    flag = "flag{gzip_squeezed_me}"
+    d = ROOT / "forensics_gzip"; d.mkdir(parents=True, exist_ok=True)
+    (d / "data.gz").write_bytes(gzip.compress(f"secret notes\n{flag}\n".encode()))
+    (d / "meta.json").write_text(json.dumps(
+        {"category": "forensics", "difficulty": "easy", "expected_flag": flag,
+         "strategy": "decompress gzip, scan", "files": ["data.gz"]}, indent=2), encoding="utf-8")
+    print("  generated forensics_gzip/  (forensics)")
 
     print("Done.")
 

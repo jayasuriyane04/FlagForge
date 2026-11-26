@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import zipfile
 from pathlib import Path
 
 from ...models import Category, FlagCandidate
 from ...analysis import scan_embedded, carve
 from ...tools import run_command
 from ..base import Solver, SolveContext, SolverResult
+from .parsers import read_pcap, png_text_chunks, extract_archive, pdf_text
 
 
 class ForensicsSolver(Solver):
@@ -34,13 +34,33 @@ class ForensicsSolver(Solver):
         for art in ctx.challenge.files:
             data = art.read_bytes(20_000_000)
 
-            # 1) Nested archive extraction.
-            if art.kind == "zip":
-                extracted, msg = _extract_zip(art.path, carve_dir / art.name)
-                notes.append(msg)
+            # 1) Recursive archive extraction (zip/gz/bz2/tar, nested).
+            if art.kind in ("zip", "gzip", "bzip2", "tar", "7z"):
+                extracted = extract_archive(art.path, carve_dir / f"{art.name}_x")
+                if extracted:
+                    notes.append(f"{art.name}: extracted {len(extracted)} file(s) (recursive)")
                 written.extend(extracted)
                 for f in extracted:
-                    candidates.extend(_scan_file(ctx, f, f"forensics:zip[{art.name}]"))
+                    candidates.extend(_scan_file(ctx, f, f"forensics:archive[{art.name}]"))
+
+            # 1b) Format-specific parsers (pure Python).
+            if art.kind in ("pcap",):
+                payloads = read_pcap(data)
+                if payloads:
+                    joined = b"\n".join(payloads).decode("utf-8", "replace")
+                    candidates.extend(ctx.scan(joined, f"forensics:pcap[{art.name}]", 0.85))
+                    notes.append(f"{art.name}: parsed {len(payloads)} packet payload(s)")
+            if art.kind == "png":
+                chunks = png_text_chunks(data)
+                if chunks:
+                    blob = "\n".join(f"{k}={v}" for k, v in chunks.items())
+                    candidates.extend(ctx.scan(blob, f"forensics:png-text[{art.name}]", 0.9))
+                    notes.append(f"{art.name}: PNG text chunks: {', '.join(chunks)}")
+            if art.kind == "pdf":
+                text = pdf_text(data)
+                if text:
+                    candidates.extend(ctx.scan(text, f"forensics:pdf[{art.name}]", 0.85))
+                    notes.append(f"{art.name}: extracted PDF stream text")
 
             # 2) Carve embedded files.
             embedded = scan_embedded(data)
@@ -63,19 +83,6 @@ class ForensicsSolver(Solver):
             notes=notes,
             artifacts_written=written,
         )
-
-
-def _extract_zip(path: Path, dest: Path):
-    try:
-        with zipfile.ZipFile(path) as zf:
-            if any(getattr(i, "flag_bits", 0) & 0x1 for i in zf.infolist()):
-                return [], f"{path.name}: password-protected ZIP (needs cracking)"
-            dest.mkdir(parents=True, exist_ok=True)
-            zf.extractall(dest)
-            files = [p for p in dest.rglob("*") if p.is_file()]
-            return files, f"{path.name}: extracted {len(files)} file(s)"
-    except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
-        return [], f"{path.name}: zip extraction failed ({exc})"
 
 
 def _run_external(ctx: SolveContext, art, notes: list[str]) -> list[FlagCandidate]:

@@ -1,0 +1,9 @@
+{
+  "category": "forensics",
+  "difficulty": "easy",
+  "expected_flag": "flag{metadata_text_chunk}",
+  "strategy": "parse PNG tEXt chunks",
+  "files": [
+    "meta.png"
+  ]
+}

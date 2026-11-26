@@ -1,0 +1,9 @@
+{
+  "category": "forensics",
+  "difficulty": "easy",
+  "expected_flag": "flag{gzip_squeezed_me}",
+  "strategy": "decompress gzip, scan",
+  "files": [
+    "data.gz"
+  ]
+}
