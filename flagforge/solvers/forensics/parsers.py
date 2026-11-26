@@ -14,6 +14,12 @@ import zipfile
 import zlib
 from pathlib import Path
 
+try:
+    import pyzipper
+    _HAVE_PYZIPPER = True
+except ImportError:  # pragma: no cover
+    _HAVE_PYZIPPER = False
+
 
 # --- PCAP (classic libpcap) --------------------------------------------- #
 def read_pcap(data: bytes) -> list[bytes]:
@@ -132,6 +138,49 @@ def _looks_archive(path: Path) -> bool:
     except OSError:
         return False
     return head[:2] in (b"PK", b"\x1f\x8b") or head[:3] == b"BZh" or tarfile.is_tarfile(path)
+
+
+# --- Password-protected ZIP cracking ------------------------------------ #
+def is_encrypted_zip(path: Path) -> bool:
+    try:
+        with zipfile.ZipFile(path) as zf:
+            return any(i.flag_bits & 0x1 for i in zf.infolist())
+    except (zipfile.BadZipFile, OSError):
+        return False
+
+
+def _try_zip_password(path: Path, pw: str, dest: Path) -> bool:
+    data = pw.encode()
+    openers = []
+    if _HAVE_PYZIPPER:
+        openers.append(pyzipper.AESZipFile)   # AES + traditional ZipCrypto
+    openers.append(zipfile.ZipFile)           # stdlib ZipCrypto
+    for opener in openers:
+        try:
+            with opener(path) as zf:
+                zf.setpassword(data)
+                names = [i for i in zf.infolist() if not i.is_dir()]
+                if not names:
+                    return False
+                zf.read(names[0])             # raises on wrong password / bad CRC
+                dest.mkdir(parents=True, exist_ok=True)
+                zf.extractall(dest)
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def crack_zip(path: Path, dest: Path, passwords, max_tries: int = 100_000):
+    """Try each password; on success extract and return (password, files)."""
+    path, dest = Path(path), Path(dest)
+    for i, pw in enumerate(passwords):
+        if i >= max_tries:
+            break
+        if _try_zip_password(path, pw, dest):
+            files = [p for p in dest.rglob("*") if p.is_file()]
+            return pw, files
+    return None, []
 
 
 # --- PDF content streams ------------------------------------------------ #

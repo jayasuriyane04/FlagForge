@@ -35,8 +35,11 @@ dependencies = [
 
 [project.optional-dependencies]
 stego = ["pillow>=10"]
-dev = ["pytest>=8"]
-all = ["pillow>=10", "pytest>=8"]
+archives = ["pyzipper>=0.3"]       # AES / password-protected ZIP support
+pwn = ["pwntools>=4.11"]           # accurate checksec + ROP gadget discovery
+memory = ["volatility3>=2.5"]      # memory-dump forensics (also needs the `vol` CLI)
+dev = ["pytest>=8", "pytest-cov", "ruff"]
+all = ["pillow>=10", "pyzipper>=0.3", "pytest>=8"]
 
 [project.scripts]
 flagforge = "flagforge.cli:app"

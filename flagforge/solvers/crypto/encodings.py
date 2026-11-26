@@ -51,6 +51,22 @@ def try_base32(data: bytes) -> bytes | None:
     return out or None
 
 
+_B64URL_RE = re.compile(rb"^[A-Za-z0-9_\-=\s]+$")
+
+
+def try_base64url(data: bytes) -> bytes | None:
+    s = _clean(data)
+    if len(s) < 4 or b"-" not in data and b"_" not in data:
+        return None  # only attempt when url-safe chars are present
+    if not _B64URL_RE.match(data):
+        return None
+    try:
+        out = base64.urlsafe_b64decode(s + b"=" * (-len(s) % 4))
+    except (binascii.Error, ValueError):
+        return None
+    return out if out and out != s else None
+
+
 def try_base85(data: bytes) -> bytes | None:
     s = _clean(data)
     if len(s) < 5:
@@ -136,6 +152,7 @@ def try_url(data: bytes) -> bytes | None:
 
 _DECODERS = {
     "base64": try_base64,
+    "base64url": try_base64url,
     "base32": try_base32,
     "base85": try_base85,
     "base58": try_base58,

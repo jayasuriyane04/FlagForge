@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ...analysis import decode_jwt, find_jwts
 from ...models import Category, FlagCandidate
 from ..base import SolveContext, Solver, SolverResult
 from .classical import (
@@ -58,6 +59,16 @@ class CryptoSolver(Solver):
                 candidates.extend(found)
                 if not found:
                     best_plain = _track_plain(best_plain, dec.text, f"decode[{chain}]")
+
+            # 1a) JWTs: decode header/payload, scan payload, flag weak alg.
+            for tok in find_jwts(text):
+                jwt = decode_jwt(tok)
+                if not jwt:
+                    continue
+                found = ctx.scan(jwt["payload_text"], f"crypto:jwt-payload <{origin}>", 0.9)
+                candidates.extend(found)
+                if (jwt.get("alg") or "").lower() in ("none", ""):
+                    notes.append(f"JWT uses alg={jwt.get('alg')!r} (unverified/none) <{origin}>")
 
             # 1b) Text codes: Morse and A1Z26 (letters/digits only).
             for decoder, tag in ((morse_decode, "morse"), (a1z26_decode, "a1z26")):

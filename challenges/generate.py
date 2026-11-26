@@ -278,6 +278,37 @@ def main() -> None:
          "strategy": "decompress gzip, scan", "files": ["data.gz"]}, indent=2), encoding="utf-8")
     print("  generated forensics_gzip/  (forensics)")
 
+    # 11b. JWT with alg=none, flag in the payload
+    flag = "flag{jwt_none_alg_is_dangerous}"
+
+    def _b64url(raw: bytes) -> str:
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+    header = _b64url(b'{"alg":"none","typ":"JWT"}')
+    payload = _b64url(f'{{"user":"admin","flag":"{flag}"}}'.encode())
+    token = f"{header}.{payload}."
+    write("jwt", {"category": "web", "difficulty": "easy", "expected_flag": flag,
+                  "strategy": "base64url-decode the JWT payload (alg=none)"},
+          {"token.txt": token.encode()})
+
+    # 11c. Password-protected ZIP (needs pyzipper to build + crack AES)
+    try:
+        import pyzipper
+        flag = "flag{zipcrypto_wordlist_win}"
+        d = ROOT / "zipcrack"; d.mkdir(parents=True, exist_ok=True)
+        with pyzipper.AESZipFile(d / "locked.zip", "w",
+                                 compression=pyzipper.ZIP_DEFLATED,
+                                 encryption=pyzipper.WZ_AES) as zf:
+            zf.setpassword(b"secret")       # 'secret' is in the built-in wordlist
+            zf.writestr("flag.txt", flag)
+        _write_json(d / "meta.json",
+                    {"category": "forensics", "difficulty": "medium", "expected_flag": flag,
+                     "strategy": "dictionary-crack the ZIP password, extract, scan",
+                     "files": ["locked.zip"]})
+        print("  generated zipcrack/  (forensics)")
+    except ImportError:
+        print("  skipped zipcrack/  (install pyzipper to generate it)")
+
     # 12. Reverse — flag stored in an ELF .rodata section
     flag = "flag{strings_in_rodata}"
     d = ROOT / "reverse_elf"; d.mkdir(parents=True, exist_ok=True)

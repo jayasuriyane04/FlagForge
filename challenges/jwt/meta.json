@@ -1,0 +1,9 @@
+{
+  "category": "web",
+  "difficulty": "easy",
+  "expected_flag": "flag{jwt_none_alg_is_dangerous}",
+  "strategy": "base64url-decode the JWT payload (alg=none)",
+  "files": [
+    "token.txt"
+  ]
+}

@@ -6,7 +6,15 @@ from ...analysis import carve, scan_embedded
 from ...models import Category, FlagCandidate
 from ...tools import run_command
 from ..base import SolveContext, Solver, SolverResult
-from .parsers import extract_archive, pdf_text, png_text_chunks, read_pcap
+from ..hashing.crack import default_wordlists, iter_wordlist
+from .parsers import (
+    crack_zip,
+    extract_archive,
+    is_encrypted_zip,
+    pdf_text,
+    png_text_chunks,
+    read_pcap,
+)
 
 
 class ForensicsSolver(Solver):
@@ -33,6 +41,21 @@ class ForensicsSolver(Solver):
 
         for art in ctx.challenge.files:
             data = art.read_bytes(20_000_000)
+
+            # 0) Password-protected ZIP: crack with the wordlist, then extract.
+            if art.kind == "zip" and is_encrypted_zip(art.path):
+                import itertools
+                words = iter_wordlist(list(ctx.settings.wordlists) + default_wordlists())
+                pw, files = crack_zip(art.path, carve_dir / f"{art.name}_pw",
+                                      itertools.islice(words, 20_000))
+                if pw is not None:
+                    notes.append(f"{art.name}: cracked ZIP password = '{pw}'")
+                    written.extend(files)
+                    for f in files:
+                        candidates.extend(_scan_file(ctx, f, f"forensics:zipcrack[{art.name}]"))
+                else:
+                    notes.append(f"{art.name}: encrypted ZIP, password not in wordlist")
+                continue
 
             # 1) Recursive archive extraction (zip/gz/bz2/tar, nested).
             if art.kind in ("zip", "gzip", "bzip2", "tar", "7z"):
