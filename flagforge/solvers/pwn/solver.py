@@ -3,6 +3,7 @@ from __future__ import annotations
 from ...models import Category, FlagCandidate
 from ..base import SolveContext, Solver, SolverResult
 from ..reverse.static_analysis import elf_summary
+from .pwntools_adapter import checksec, have_pwntools, rop_gadgets
 
 
 class PwnSolver(Solver):
@@ -53,6 +54,20 @@ class PwnSolver(Solver):
                 notes.append(f"{art.name}: printf present — possible format-string vector")
             if any(w in found_risky for w in ("gets", "strcpy", "scanf")):
                 notes.append(f"{art.name}: unbounded input call present — possible stack overflow")
+
+            # Accurate checksec + ROP gadgets via pwntools, when installed.
+            if have_pwntools():
+                cs = checksec(art.path)
+                if "error" not in cs:
+                    discoveries[art.name].update({k: cs[k] for k in
+                                                  ("nx", "pie", "canary", "relro") if k in cs})
+                    notes.append(f"{art.name}: checksec NX={cs.get('nx')} PIE={cs.get('pie')} "
+                                 f"canary={cs.get('canary')} RELRO={cs.get('relro')}")
+                    gadgets = rop_gadgets(art.path)
+                    if gadgets:
+                        discoveries[art.name]["rop_gadgets"] = len(gadgets)
+                        notes.append(f"{art.name}: {len(gadgets)} ROP gadget(s), e.g. {gadgets[0]}")
+
             # Flags are sometimes embedded as a win-function string.
             blob = "\n".join(info.get("rodata_strings", []))
             candidates.extend(ctx.scan(blob, f"pwn:rodata[{art.name}]", 0.8))
