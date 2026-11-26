@@ -201,6 +201,7 @@ def report(
     session_id: str = typer.Argument(..., help="Session id to display."),
     as_json: bool = typer.Option(False, "--json"),
     full: bool = typer.Option(True, "--full/--brief"),
+    timeline: bool = typer.Option(False, "--timeline", help="Also show the reasoning timeline."),
 ):
     """Show a saved session report."""
     store = SessionStore()
@@ -212,10 +213,13 @@ def report(
         raise typer.Exit(2)
     if as_json:
         console.print_json(json.dumps(data, default=str))
-    elif full:
+        return
+    if full:
         display.render_report_full(data)
     else:
         display.render_result(data)
+    if timeline:
+        display.render_timeline(data)
 
 
 @app.command()

@@ -32,6 +32,14 @@ class ReportingAgent:
             "failed_attempts": [],
         }
 
+        # Full reasoning timeline (recon -> classify -> plan -> execute -> ...).
+        t0 = session.created
+        report["timeline"] = [
+            {"t": round(rec.timestamp - t0, 3), "stage": str(rec.stage.value),
+             "action": rec.action, "detail": rec.detail}
+            for rec in session.history
+        ]
+
         if classification:
             report["classification"] = {
                 "primary": classification.primary.value,

@@ -122,3 +122,17 @@ def render_report_full(report: dict) -> None:
         console.print("[bold]Failed / unresolved:[/]")
         for f in failed:
             console.print(f"  [dim]- {f}[/]")
+
+
+def render_timeline(report: dict) -> None:
+    timeline = report.get("timeline", [])
+    if not timeline:
+        return
+    t = Table(title="Reasoning timeline", header_style="bold")
+    t.add_column("t(s)", justify="right")
+    t.add_column("stage")
+    t.add_column("action")
+    t.add_column("detail", overflow="fold", style="dim")
+    for e in timeline:
+        t.add_row(f"{e['t']:.2f}", e["stage"], e["action"], e.get("detail", ""))
+    console.print(t)
