@@ -18,13 +18,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
+def _write_json(path: Path, obj: dict) -> None:
+    # Always LF so the repo (configured LF via .gitattributes) stays clean.
+    path.write_text(json.dumps(obj, indent=2), encoding="utf-8", newline="\n")
+
+
 def write(name: str, meta: dict, files: dict[str, bytes]) -> None:
     d = ROOT / name
     d.mkdir(parents=True, exist_ok=True)
     for fname, data in files.items():
         (d / fname).write_bytes(data)
     meta["files"] = list(files.keys())
-    (d / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    _write_json(d / "meta.json", meta)
     print(f"  generated {name}/  ({meta['category']})")
 
 
