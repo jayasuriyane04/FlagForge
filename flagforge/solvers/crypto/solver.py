@@ -8,12 +8,14 @@ from .classical import (
     caesar_all,
     rail_fence_all,
     rot13,
+    rot47,
     vigenere_auto,
     vigenere_try_keys,
 )
 from .encodings import decode_chains, try_base64, try_hex
 from .rsa import attempt_rsa, parse_rsa
 from .scoring import english_score
+from .text_codes import a1z26_decode, morse_decode
 from .xor import break_repeating_xor, recover_key_from_crib, single_byte_xor, xor_with_key
 
 _CRYPTO_WORDS = ("cipher", "encode", "decode", "decrypt", "encrypt", "rsa", "xor",
@@ -57,11 +59,21 @@ class CryptoSolver(Solver):
                 if not found:
                     best_plain = _track_plain(best_plain, dec.text, f"decode[{chain}]")
 
+            # 1b) Text codes: Morse and A1Z26 (letters/digits only).
+            for decoder, tag in ((morse_decode, "morse"), (a1z26_decode, "a1z26")):
+                decoded = decoder(text)
+                if decoded:
+                    found = ctx.scan(decoded, f"crypto:{tag} <{origin}>", 0.85)
+                    candidates.extend(found)
+                    if not found:
+                        best_plain = _track_plain(best_plain, decoded, tag)
+
             # 2) Classical ciphers on the (possibly hex-decoded) text.
             cipher_text = _as_text_for_ciphers(blob)
             cipher_runs = []
             cipher_runs.extend(caesar_all(cipher_text)[:3])
             cipher_runs.append(rot13(cipher_text))
+            cipher_runs.append(rot47(cipher_text))
             cipher_runs.append(atbash(cipher_text))
             cipher_runs.extend(rail_fence_all(cipher_text)[:2])
             cipher_runs.extend(vigenere_try_keys(cipher_text, _vig_keys(ctx))[:3])

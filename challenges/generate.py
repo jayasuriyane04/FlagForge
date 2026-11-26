@@ -85,6 +85,32 @@ def make_lsb_png(message: bytes, path: Path, size: int = 96) -> None:
     img.save(path)
 
 
+_B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def b58encode(data: bytes) -> str:
+    num = int.from_bytes(data, "big")
+    s = ""
+    while num > 0:
+        num, rem = divmod(num, 58)
+        s = _B58[rem] + s
+    pad = 0
+    for b in data:
+        if b == 0:
+            pad += 1
+        else:
+            break
+    return "1" * pad + s
+
+
+def rot47_encode(text: str) -> str:
+    out = []
+    for c in text:
+        o = ord(c)
+        out.append(chr(33 + (o - 33 + 47) % 94) if 33 <= o <= 126 else c)
+    return "".join(out)
+
+
 def make_minimal_elf(rodata: bytes) -> bytes:
     """Build a tiny but valid 64-bit ELF with a .rodata section containing
     `rodata`. Enough for pyelftools to parse sections and for `strings`/solvers
@@ -165,6 +191,18 @@ def main() -> None:
     write("vigenere", {"category": "crypto", "difficulty": "medium", "expected_flag": flag,
                        "strategy": "try common keys (key=key)"},
           {"cipher.txt": vigenere_encrypt(flag, "key").encode()})
+
+    # 4b. ROT47
+    flag = "flag{rot47_printable_rotation}"
+    write("rot47", {"category": "crypto", "difficulty": "easy", "expected_flag": flag,
+                    "strategy": "apply ROT47 over printable ASCII"},
+          {"cipher.txt": rot47_encode(flag).encode()})
+
+    # 4c. Base58 (Bitcoin alphabet)
+    flag = "flag{base58_satoshi_alphabet}"
+    write("base58", {"category": "crypto", "difficulty": "medium", "expected_flag": flag,
+                     "strategy": "recognise + decode base58"},
+          {"cipher.txt": b58encode(flag.encode()).encode()})
 
     # 5. Hash cracking (md5 of a wordlist word)
     secret = "password123"

@@ -39,6 +39,16 @@ def rot13(text: str) -> CipherResult:
     return CipherResult("rot13", "shift=13", dec, english_score(dec))
 
 
+def rot47(text: str) -> CipherResult:
+    """ROT47 over printable ASCII (33..126). Its own inverse."""
+    out = []
+    for c in text:
+        o = ord(c)
+        out.append(chr(33 + (o - 33 + 47) % 94) if 33 <= o <= 126 else c)
+    dec = "".join(out)
+    return CipherResult("rot47", "-", dec, english_score(dec))
+
+
 def atbash(text: str) -> CipherResult:
     def f(c: str) -> str:
         if c in _LOWER:

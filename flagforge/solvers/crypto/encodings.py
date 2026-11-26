@@ -102,6 +102,30 @@ def try_decimal(data: bytes) -> bytes | None:
     return bytes(vals)
 
 
+_B58_ALPHABET = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+_B58_INDEX = {c: i for i, c in enumerate(_B58_ALPHABET)}
+
+
+def try_base58(data: bytes) -> bytes | None:
+    s = _clean(data)
+    if len(s) < 4:
+        return None
+    num = 0
+    for ch in s:
+        if ch not in _B58_INDEX:
+            return None
+        num = num * 58 + _B58_INDEX[ch]
+    nzeros = 0
+    for ch in s:
+        if ch == 0x31:        # leading '1' -> leading zero byte
+            nzeros += 1
+        else:
+            break
+    raw = num.to_bytes((num.bit_length() + 7) // 8, "big") if num else b""
+    out = b"\x00" * nzeros + raw
+    return out or None
+
+
 def try_url(data: bytes) -> bytes | None:
     text = data.decode("ascii", "ignore")
     if "%" not in text:
@@ -114,6 +138,7 @@ _DECODERS = {
     "base64": try_base64,
     "base32": try_base32,
     "base85": try_base85,
+    "base58": try_base58,
     "hex": try_hex,
     "binary": try_binary,
     "decimal": try_decimal,

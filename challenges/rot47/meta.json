@@ -1,0 +1,9 @@
+{
+  "category": "crypto",
+  "difficulty": "easy",
+  "expected_flag": "flag{rot47_printable_rotation}",
+  "strategy": "apply ROT47 over printable ASCII",
+  "files": [
+    "cipher.txt"
+  ]
+}

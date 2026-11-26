@@ -1,0 +1,9 @@
+{
+  "category": "crypto",
+  "difficulty": "medium",
+  "expected_flag": "flag{base58_satoshi_alphabet}",
+  "strategy": "recognise + decode base58",
+  "files": [
+    "cipher.txt"
+  ]
+}
