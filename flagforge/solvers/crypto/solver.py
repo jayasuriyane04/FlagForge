@@ -3,7 +3,10 @@ from __future__ import annotations
 from ...models import Category, FlagCandidate
 from ..base import Solver, SolveContext, SolverResult
 from .encodings import decode_chains, try_hex, try_base64
-from .classical import caesar_all, rot13, atbash, rail_fence_all, vigenere_try_keys
+from .classical import (
+    caesar_all, rot13, atbash, rail_fence_all, vigenere_try_keys,
+    vigenere_auto, affine_all,
+)
 from .xor import single_byte_xor, break_repeating_xor, recover_key_from_crib, xor_with_key
 from .rsa import parse_rsa, attempt_rsa
 from .scoring import english_score
@@ -57,6 +60,8 @@ class CryptoSolver(Solver):
             cipher_runs.append(atbash(cipher_text))
             cipher_runs.extend(rail_fence_all(cipher_text)[:2])
             cipher_runs.extend(vigenere_try_keys(cipher_text, _vig_keys(ctx))[:3])
+            cipher_runs.extend(vigenere_auto(cipher_text)[:2])
+            cipher_runs.extend(affine_all(cipher_text)[:3])
             for r in cipher_runs:
                 found = _scan_brute(ctx, r.text, f"crypto:{r.method}[{r.key}] <{origin}>", 0.9)
                 candidates.extend(found)
@@ -170,10 +175,14 @@ def _format_cribs(flag_format: str | None) -> list[bytes]:
 
 
 def _scan_brute(ctx, text: str, source: str, conf: float):
-    """Scan the output of a brute-force transform, but only accept a flag that
-    *dominates* a clean line. This rejects coincidental `ctf{...}` substrings
-    that appear inside otherwise-garbage XOR/cipher output."""
-    return [c for c in ctx.scan(text, source, conf) if _dominant(text, c.value)]
+    """Scan the output of a brute-force transform and accept a flag only when
+    the output looks like a *correct* decryption: either the flag dominates a
+    clean line, or the whole output reads as English (a flag embedded in real
+    recovered prose). This rejects coincidental `ctf{...}` fragments inside
+    otherwise-garbage XOR/cipher output."""
+    readable = english_score(text) >= 0.5
+    return [c for c in ctx.scan(text, source, conf)
+            if readable or _dominant(text, c.value)]
 
 
 def _dominant(text: str, flag: str, ratio: float = 0.6) -> bool:

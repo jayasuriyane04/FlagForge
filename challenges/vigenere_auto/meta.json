@@ -1,0 +1,9 @@
+{
+  "category": "crypto",
+  "difficulty": "hard",
+  "expected_flag": "flag{index_of_coincidence_breaks_vigenere}",
+  "strategy": "index-of-coincidence key length + frequency analysis",
+  "files": [
+    "cipher.txt"
+  ]
+}

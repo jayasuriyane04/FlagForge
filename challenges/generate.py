@@ -124,7 +124,17 @@ def main() -> None:
         encoding="utf-8")
     print("  generated stego/  (steganography)")
 
-    # 7. Forensics (flag hidden inside a zipped file)
+    # 7b. Vigenere with an UNCOMMON key (only auto key-recovery cracks it)
+    flag = "flag{index_of_coincidence_breaks_vigenere}"
+    plain = ("the quick brown fox jumps over the lazy dog while the cryptographer "
+             "studies classical ciphers and their many weaknesses the secret is "
+             f"{flag} please keep this knowledge to yourself and practice often "
+             "so that frequency analysis becomes second nature to you over time")
+    write("vigenere_auto", {"category": "crypto", "difficulty": "hard", "expected_flag": flag,
+                            "strategy": "index-of-coincidence key length + frequency analysis"},
+          {"cipher.txt": vigenere_encrypt(plain, "lemon").encode()})
+
+    # 8. Forensics (flag hidden inside a zipped file)
     flag = "flag{archives_hide_things}"
     zpath = ROOT / "forensics" / "evidence.zip"
     zpath.parent.mkdir(parents=True, exist_ok=True)
