@@ -51,6 +51,13 @@ You can always run it without installing:
 python -m flagforge <command>
 ```
 
+### Or run it in Docker
+
+```bash
+docker build -t flagforge:latest .
+docker run --rm -v "$PWD/challenges:/work" flagforge:latest solve /work/xor/cipher.hex
+```
+
 ---
 
 ## Usage

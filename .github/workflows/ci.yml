@@ -45,6 +45,6 @@ jobs:
       - name: Regenerate challenges (reproducibility check)
         run: python challenges/generate.py
       - name: Unit + integration tests
-        run: pytest --cov=flagforge --cov-report=term-missing
+        run: pytest --cov=flagforge --cov-report=term-missing --cov-fail-under=70
       - name: Benchmark suite
         run: python -m eval.benchmark
