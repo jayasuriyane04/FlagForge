@@ -30,15 +30,16 @@ flagforge/
     reporter.py        assemble the structured final report
     orchestrator.py    the reasoning loop (budgets, loop detection, adapt)
   solvers/
-    base.py         Solver ABC + SolveContext + SolverResult
+    base.py         Solver ABC + SolveContext (+ sandbox) + SolverResult
     registry.py     solver discovery + category routing
-    crypto/         encodings, classical, xor, rsa, scoring, solver
-    hashing/        identify, crack (hashlib), solver
-    forensics/      zip extraction, carving, exiftool/binwalk/tshark
-    steganography/  LSB (Pillow) + zsteg/steghide
-    reverse/        ELF/PE static analysis + radare2/objdump
-    web/            authorized-target inspection
-    pwn/            static ELF security triage
+    crypto/         encodings, classical (Caesar/Vigenère-auto/affine/...),
+                    xor, rsa, scoring, solver
+    hashing/        identify, crack (hashlib + rules), external (John/Hashcat), solver
+    forensics/      parsers (pcap/PNG-chunks/archives/PDF), carving, solver
+    steganography/  lsb (image LSB + WAV + trailing), solver
+    reverse/        static_analysis (ELF/PE + analyze_binary), solver
+    web/            authorized-target inspection + endpoint discovery
+    pwn/            static triage + sandboxed dynamic run
     misc/           always-on plain-sight scan
   tools/          ToolRegistry (availability probing) + safe runner (no shell)
   sandbox/        Docker sandbox (hardened) + Dockerfile

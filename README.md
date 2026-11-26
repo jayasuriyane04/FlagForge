@@ -87,10 +87,15 @@ Exit code is `0` when a verified flag was found, `1` otherwise.
 ### Try it now
 
 ```bash
-python challenges/generate.py      # create the local test challenges
-python -m eval.benchmark           # run the whole suite and print metrics
+python challenges/generate.py      # create the 14 local test challenges
+python -m eval.benchmark           # run the whole suite and print metrics (100%)
 flagforge solve ./challenges/xor/cipher.hex
 ```
+
+The bundled suite covers crypto (base64/Caesar/XOR/Vigenère×2), hashing,
+forensics (zip/PNG-text/pcap/gzip), stego (LSB/WAV/append) and reverse (ELF).
+See [WALKTHROUGHS.md](WALKTHROUGHS.md) for annotated solves. Run `pytest` for
+the unit + integration suite (70+ tests).
 
 ---
 
@@ -114,19 +119,27 @@ Budgets, per-command timeouts, loop detection (no repeating a step), retry
 limits and graceful failure handling are all enforced. Every chosen step
 records *why* it was selected.
 
+When the initial plan is exhausted without a verified flag, the planner
+**replans** — re-ranking the remaining solvers by their current applicability
+(which rises as discoveries accumulate). If an LLM is enabled it acts as a
+**strategist**, picking the next solver — but its choice is validated against
+the known solver set, so it can only ever select a vetted solver, never run an
+arbitrary command. The full reasoning timeline is saved and viewable with
+`flagforge report <id> --timeline`.
+
 ---
 
 ## Categories & solvers
 
 | Category | Deterministic (built-in) | Optional external tools |
 |---|---|---|
-| Cryptography | base16/32/64/85, hex, binary, URL; Caesar/ROT/Atbash/Vigenère/rail-fence; single & repeating XOR, crib attacks; RSA weak-parameter attacks | — |
-| Hash cracking | hash id + hashlib dictionary/rule attack | John, Hashcat |
-| Forensics | zip/archive extraction, embedded-file carving, metadata | ExifTool, Binwalk, TShark, Volatility |
-| Steganography | PNG/BMP LSB extraction (RGB/R/G/B × bit order) | zsteg, steghide |
-| Reverse | ELF (pyelftools) + PE (pefile) static analysis, strings, symbols | radare2, objdump |
-| Binary exploitation | static triage: PIE/canary/risky-calls (checksec-style) | checksec, pwntools (+ sandbox) |
-| Web | inspect **authorized** targets: body/headers/cookies/comments | — |
+| Cryptography | base16/32/64/85, hex, binary, URL (layered); Caesar/ROT/Atbash/rail-fence; **Vigenère auto key-recovery** (IoC + frequency) & wordlist; **affine**; single & repeating XOR, crib attacks; RSA weak-parameter attacks (small factor, Fermat, low-exponent root) | — |
+| Hash cracking | hash id (incl. bcrypt/argon2/phpass/django) + hashlib dictionary with **leet/reversal/suffix rules**, wordlist auto-detect | **John, Hashcat** (bcrypt/\*crypt/NTLM) |
+| Forensics | recursive zip/gz/bz2/tar extraction, embedded-file carving, **pcap payloads**, **PNG tEXt/zTXt/iTXt chunks**, **PDF streams** | ExifTool, Binwalk, TShark, Volatility |
+| Steganography | PNG/BMP LSB (RGB/R/G/B × bit order), **WAV sample LSB**, **trailing data after image EOF** | zsteg, steghide |
+| Reverse | ELF (pyelftools) + PE (pefile) static analysis, strings, symbols, **comparison/credential & dangerous-call detection** | radare2, objdump |
+| Binary exploitation | static triage: PIE/canary/risky-calls (checksec-style); **sandboxed dynamic run** | checksec, pwntools (+ sandbox) |
+| Web | inspect **authorized** targets: body/headers/cookies/comments, **endpoint discovery + robots.txt following** | — |
 | Misc | always-on plain-sight flag scan | — |
 
 Missing external tools are detected at startup and simply routed around.
