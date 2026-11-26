@@ -97,10 +97,32 @@ class Orchestrator:
         queue: list[PlannedStep] = list(plan.steps)
         executed = 0
         adaptations = 0
+        replans = 0
+        attempted_names: set[str] = set()
         all_candidates = session.candidates
 
-        while queue and executed < self.settings.max_steps:
+        while executed < self.settings.max_steps:
+            if not queue:
+                # Plan exhausted without a flag: re-rank remaining solvers by
+                # their *current* applicability (which may have risen from new
+                # discoveries), optionally letting the LLM pick what to try next.
+                if replans >= 2:
+                    break
+                replans += 1
+                new_steps = self.planner.replan(classification, ctx, attempted_names)
+                nxt = self.planner.llm_next_action(ctx, attempted_names)
+                if nxt:
+                    new_steps.sort(key=lambda s: s.solver != nxt)   # LLM pick first
+                if not new_steps:
+                    break
+                obs("replan", {"n": replans, "steps": [s.solver for s in new_steps],
+                               "llm_pick": nxt})
+                session.log(Stage.PLAN, "replan", f"{len(new_steps)} step(s); llm_pick={nxt}")
+                queue.extend(new_steps)
+                continue
+
             step = queue.pop(0)
+            attempted_names.add(step.solver)
             if session.already_attempted(step.solver, step.params):
                 continue
             session.mark_attempted(step.solver, step.params)

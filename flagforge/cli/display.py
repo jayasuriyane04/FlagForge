@@ -14,6 +14,7 @@ _STAGE_STYLE = {
     "execute": "yellow",
     "step_result": "white",
     "adapt": "bright_magenta",
+    "replan": "bright_blue",
     "verify": "bold green",
     "report": "green",
 }
@@ -52,6 +53,11 @@ def make_observer(verbose: bool = True):
         elif stage == "adapt":
             console.print(f"[{style}]↻ adapt[/] new artifacts: "
                           f"{', '.join(detail.get('new_artifacts', []))}")
+        elif stage == "replan":
+            pick = detail.get("llm_pick")
+            extra = f" (LLM chose {pick})" if pick else ""
+            console.print(f"[{style}]⟲ replan #{detail['n']}[/] "
+                          f"{', '.join(detail.get('steps', []))}{extra}")
         elif stage == "verify":
             console.print(f"[{style}]★ VERIFIED FLAG[/] {detail['flag']}")
     return observer

@@ -51,6 +51,49 @@ class PlanningAgent:
         log.info("planned %d step(s): %s", len(steps), [s.solver for s in steps])
         return Plan(steps=steps)
 
+    def replan(self, classification: Classification, ctx: SolveContext,
+               attempted: set[str]) -> list[PlannedStep]:
+        """Propose further steps when the initial plan is exhausted. Solvers are
+        re-ranked by their *current* applicability (which can rise after new
+        discoveries are shared via ctx.scratch / updated recon)."""
+        solvers = all_solvers()
+        applic = {s.name: s.applicable(ctx) for s in solvers}
+        steps: list[PlannedStep] = []
+        for s in sorted(solvers, key=lambda s: (-applic[s.name], s.priority)):
+            if s.name in attempted or applic[s.name] < 0.1:
+                continue
+            steps.append(PlannedStep(
+                solver=s.name,
+                reason=f"replan: applicability now {applic[s.name]:.2f}",
+                category=s.categories[0] if s.categories else None,
+            ))
+        return steps
+
+    def llm_next_action(self, ctx: SolveContext, attempted: set[str]) -> str | None:
+        """Optionally ask the LLM which remaining solver to try next. The answer
+        is validated against the known solver set — the LLM can never cause an
+        arbitrary command to run, only choose among vetted solvers."""
+        llm = ctx.llm
+        if llm is None:
+            return None
+        remaining = [s.name for s in all_solvers() if s.name not in attempted]
+        if not remaining:
+            return None
+        discoveries = ctx.scratch.get("discoveries", {})
+        findings = "; ".join(f.summary for f in ctx.recon.findings[:15])
+        prompt = (
+            "You are steering a CTF solver. Remaining solver options: "
+            f"{', '.join(remaining)}.\nRecon findings: {findings}\n"
+            f"Discoveries so far: {discoveries}\n"
+            "Reply with just the single most promising solver name from the list."
+        )
+        answer = (llm.complete(prompt, max_tokens=10) or "").strip().lower()
+        for name in remaining:
+            if name in answer:
+                log.info("LLM strategist chose next action: %s", name)
+                return name
+        return None
+
     def _reason(self, name: str, primary: Category, secondary: set, score: float) -> str:
         if name == "misc":
             return "baseline: flags are often in plain sight (cheap, run first)"
