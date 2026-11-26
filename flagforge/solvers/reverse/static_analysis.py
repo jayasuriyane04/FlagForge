@@ -57,6 +57,28 @@ def pe_summary(path: Path) -> dict:
     return info
 
 
+# Functions that imply the binary compares input against a stored value.
+_CMP_FUNCS = {"strcmp", "strncmp", "memcmp", "strcasecmp", "strncasecmp", "strstr"}
+# Functions that are interesting for exploitation / command execution.
+_DANGER_FUNCS = {"system", "execve", "execl", "popen", "gets", "strcpy", "sprintf", "scanf"}
+
+
+def analyze_binary(info: dict) -> dict:
+    """Derive behavioural hints from a parsed ELF/PE summary. Pure function so
+    it is fully unit-testable without a real binary."""
+    syms = {s.split(":")[-1] for s in info.get("symbols", [])}
+    syms |= {s.split(":")[-1] for s in info.get("imports", [])}
+    rodata = info.get("rodata_strings", [])
+    # Short, space-free rodata strings are plausible passwords / hardcoded values.
+    candidates = [s for s in rodata if 4 <= len(s) <= 64 and " " not in s]
+    return {
+        "comparisons": sorted(_CMP_FUNCS & syms),
+        "dangerous": sorted(_DANGER_FUNCS & syms),
+        "hardcoded_candidates": candidates[:25],
+        "compares_input": bool(_CMP_FUNCS & syms),
+    }
+
+
 def _ascii_strings(data: bytes, min_len: int = 4) -> list[str]:
     out, cur = [], bytearray()
     for b in data:

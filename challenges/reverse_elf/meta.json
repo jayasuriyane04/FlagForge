@@ -1,0 +1,9 @@
+{
+  "category": "reverse",
+  "difficulty": "medium",
+  "expected_flag": "flag{strings_in_rodata}",
+  "strategy": "parse ELF .rodata section / strings",
+  "files": [
+    "checker"
+  ]
+}

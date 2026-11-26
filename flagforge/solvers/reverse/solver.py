@@ -3,7 +3,7 @@ from __future__ import annotations
 from ...models import Category, FlagCandidate
 from ...tools import run_command
 from ..base import Solver, SolveContext, SolverResult
-from .static_analysis import elf_summary, pe_summary
+from .static_analysis import elf_summary, pe_summary, analyze_binary
 
 
 class ReverseSolver(Solver):
@@ -30,16 +30,31 @@ class ReverseSolver(Solver):
         for art in ctx.challenge.files:
             if art.kind == "elf":
                 info = elf_summary(art.path)
+                behav = analyze_binary(info)
                 discoveries[art.name] = {"arch": info.get("arch"), "bits": info.get("bits"),
-                                         "symbols": len(info.get("symbols", []))}
+                                         "symbols": len(info.get("symbols", [])),
+                                         "comparisons": behav["comparisons"],
+                                         "dangerous": behav["dangerous"]}
                 notes.append(f"{art.name}: ELF {info.get('bits')}-bit {info.get('arch')}, "
                              f"{len(info.get('symbols', []))} symbol(s)")
+                if behav["compares_input"]:
+                    notes.append(f"{art.name}: compares input via {behav['comparisons']} "
+                                 f"— likely hardcoded check; candidates: "
+                                 f"{behav['hardcoded_candidates'][:5]}")
+                if behav["dangerous"]:
+                    notes.append(f"{art.name}: dangerous calls present: {behav['dangerous']}")
                 blob = "\n".join(info.get("rodata_strings", []) + info.get("symbols", []))
                 candidates.extend(ctx.scan(blob, f"reverse:elf-static[{art.name}]", 0.85))
             elif art.kind == "pe":
                 info = pe_summary(art.path)
+                behav = analyze_binary(info)
+                discoveries[art.name] = {"imports": len(info.get("imports", [])),
+                                         "comparisons": behav["comparisons"]}
                 notes.append(f"{art.name}: PE, {len(info.get('imports', []))} import(s)")
-                blob = "\n".join(info.get("imports", []) + info.get("sections", []))
+                if behav["compares_input"]:
+                    notes.append(f"{art.name}: compares input via {behav['comparisons']}")
+                blob = "\n".join(info.get("imports", []) + info.get("sections", [])
+                                 + info.get("rodata_strings", []))
                 candidates.extend(ctx.scan(blob, f"reverse:pe-static[{art.name}]", 0.8))
 
             # Optional external disassembly for deeper string recovery.

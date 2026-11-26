@@ -80,6 +80,44 @@ def make_lsb_png(message: bytes, path: Path, size: int = 96) -> None:
     img.save(path)
 
 
+def make_minimal_elf(rodata: bytes) -> bytes:
+    """Build a tiny but valid 64-bit ELF with a .rodata section containing
+    `rodata`. Enough for pyelftools to parse sections and for `strings`/solvers
+    to recover embedded data — no compiler needed."""
+    shstr = b"\x00.rodata\x00.shstrtab\x00"
+    name_rodata = 1          # offset of ".rodata" in shstr
+    name_shstr = 9           # offset of ".shstrtab"
+    eh_size = 64
+    rodata_off = eh_size
+    shstr_off = rodata_off + len(rodata)
+    shoff = shstr_off + len(shstr)
+
+    e_ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\x00" * 8
+    elf_header = e_ident + struct.pack(
+        "<HHIQQQIHHHHHH",
+        2,        # e_type = ET_EXEC
+        0x3e,     # e_machine = x86-64
+        1,        # e_version
+        0,        # e_entry
+        0,        # e_phoff
+        shoff,    # e_shoff
+        0,        # e_flags
+        eh_size,  # e_ehsize
+        0, 0,     # e_phentsize, e_phnum
+        64,       # e_shentsize
+        3,        # e_shnum
+        2,        # e_shstrndx
+    )
+
+    def sh(name, stype, flags, offset, size, align):
+        return struct.pack("<IIQQQQIIQQ", name, stype, flags, 0, offset, size, 0, 0, align, 0)
+
+    sh_null = sh(0, 0, 0, 0, 0, 0)
+    sh_rodata = sh(name_rodata, 1, 0x2, rodata_off, len(rodata), 1)   # PROGBITS, ALLOC
+    sh_shstr = sh(name_shstr, 3, 0, shstr_off, len(shstr), 1)         # STRTAB
+    return elf_header + rodata + shstr + sh_null + sh_rodata + sh_shstr
+
+
 def main() -> None:
     print("Generating challenges in", ROOT)
 
@@ -181,6 +219,17 @@ def main() -> None:
         {"category": "forensics", "difficulty": "easy", "expected_flag": flag,
          "strategy": "decompress gzip, scan", "files": ["data.gz"]}, indent=2), encoding="utf-8")
     print("  generated forensics_gzip/  (forensics)")
+
+    # 12. Reverse — flag stored in an ELF .rodata section
+    flag = "flag{strings_in_rodata}"
+    d = ROOT / "reverse_elf"; d.mkdir(parents=True, exist_ok=True)
+    rodata = b"Enter the password: \x00" + flag.encode() + b"\x00Access granted!\x00"
+    (d / "checker").write_bytes(make_minimal_elf(rodata))
+    (d / "meta.json").write_text(json.dumps(
+        {"category": "reverse", "difficulty": "medium", "expected_flag": flag,
+         "strategy": "parse ELF .rodata section / strings", "files": ["checker"]}, indent=2),
+        encoding="utf-8")
+    print("  generated reverse_elf/  (reverse)")
 
     print("Done.")
 
