@@ -56,19 +56,12 @@ class Sandbox:
     def can_run_untrusted(self) -> bool:
         return self._docker
 
-    def run(self, argv: list[str], workdir: Path, timeout: int | None = None,
-            network: bool | None = None, writable: bool = False) -> CommandResult:
-        """Run argv against files in `workdir`. Requires Docker for untrusted code."""
-        timeout = timeout or self.s.command_timeout_s
+    def build_docker_argv(self, argv: list[str], workdir: Path,
+                          network: bool | None = None, writable: bool = False) -> list[str]:
+        """Build the hardened `docker run` command (pure; unit-testable)."""
         net = self.s.network if network is None else network
-        if not self._docker:
-            return CommandResult(
-                argv=argv,
-                error="refusing to run untrusted command without a sandbox: "
-                      "start Docker Desktop or set sandbox_mode appropriately.",
-            )
         mount = f"{workdir.resolve()}:/work:{'rw' if writable else 'ro'}"
-        docker_argv = [
+        return [
             "docker", "run", "--rm",
             "--network", "bridge" if net else "none",
             "--cap-drop", "ALL",
@@ -83,5 +76,17 @@ class Sandbox:
             self.s.docker_image,
             *argv,
         ]
+
+    def run(self, argv: list[str], workdir: Path, timeout: int | None = None,
+            network: bool | None = None, writable: bool = False) -> CommandResult:
+        """Run argv against files in `workdir`. Requires Docker for untrusted code."""
+        timeout = timeout or self.s.command_timeout_s
+        if not self._docker:
+            return CommandResult(
+                argv=argv,
+                error="refusing to run untrusted command without a sandbox: "
+                      "start Docker Desktop or set sandbox_mode appropriately.",
+            )
+        docker_argv = self.build_docker_argv(argv, workdir, network, writable)
         log.info("sandbox run: %s", " ".join(argv))
         return run_command(docker_argv, timeout=timeout)

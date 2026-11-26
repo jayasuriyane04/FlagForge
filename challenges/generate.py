@@ -274,6 +274,10 @@ def main() -> None:
         indent=2), encoding="utf-8")
     print("  generated stego_append/  (steganography)")
 
+    # Normalize every meta.json to LF so the repo stays clean on Windows.
+    for mp in ROOT.glob("*/meta.json"):
+        mp.write_text(mp.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+
     print("Done.")
 
 

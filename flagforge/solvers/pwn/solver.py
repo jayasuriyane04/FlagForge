@@ -60,11 +60,34 @@ class PwnSolver(Solver):
         if not discoveries:
             return SolverResult.nothing("no ELF to analyse")
 
-        notes.append("Exploit execution is sandbox-only (Phase 4): see `flagforge` sandbox docs.")
+        # Dynamic analysis: run the binary inside the hardened sandbox (never
+        # on the host). Some crackmes print the flag on execution.
+        candidates.extend(self._dynamic(ctx, notes))
+
         return SolverResult(ok=bool(candidates),
                             summary=f"pwn: static triage of {len(discoveries)} ELF(s), "
                                     f"{len(candidates)} candidate(s)",
                             candidates=_dedupe(candidates), notes=notes, discoveries=discoveries)
+
+
+    def _dynamic(self, ctx: SolveContext, notes: list[str]) -> list[FlagCandidate]:
+        sandbox = ctx.sandbox
+        if sandbox is None or not sandbox.can_run_untrusted():
+            notes.append("dynamic execution skipped: no Docker sandbox available "
+                         "(static triage only). Start Docker + build flagforge/sandbox.")
+            return []
+        out: list[FlagCandidate] = []
+        for art in ctx.challenge.files:
+            if art.kind != "elf":
+                continue
+            r = sandbox.run(["./" + art.name], workdir=art.path.parent,
+                            timeout=min(ctx.settings.command_timeout_s, 20))
+            if r.error:
+                notes.append(f"sandbox: {r.error}")
+                continue
+            notes.append(f"sandbox ran {art.name} -> exit {r.exit_code}")
+            out.extend(ctx.scan(r.combined, f"pwn:sandbox-run[{art.name}]", 0.85))
+        return out
 
 
 def _dedupe(cands):

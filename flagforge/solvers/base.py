@@ -20,6 +20,7 @@ class SolveContext:
     settings: Settings
     tools: ToolRegistry
     llm: object | None = None        # LLMClient or None (optional)
+    sandbox: object | None = None    # Sandbox or None (for untrusted execution)
     scratch: dict = field(default_factory=dict)   # cross-solver shared discoveries
 
     @property

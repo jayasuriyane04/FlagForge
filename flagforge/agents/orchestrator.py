@@ -41,7 +41,9 @@ class Orchestrator:
         self.settings = settings
         self.llm = llm
         from ..tools import default_registry
+        from ..sandbox import Sandbox
         self.tools = tools or default_registry()
+        self.sandbox = Sandbox(settings)
         self.recon_agent = ReconnaissanceAgent()
         self.classifier = ClassificationAgent()
         self.planner = PlanningAgent()
@@ -71,7 +73,8 @@ class Orchestrator:
 
         # Shared context
         ctx = SolveContext(challenge=challenge, recon=recon, session=session,
-                           settings=self.settings, tools=self.tools, llm=self.llm)
+                           settings=self.settings, tools=self.tools, llm=self.llm,
+                           sandbox=self.sandbox)
 
         # 4) Plan
         session.log(Stage.PLAN, "plan")
