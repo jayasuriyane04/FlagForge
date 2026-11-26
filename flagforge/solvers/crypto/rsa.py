@@ -13,6 +13,11 @@ class RSAParams:
     p: int | None = None
     q: int | None = None
     d: int | None = None
+    # Common-modulus attack inputs (same n, two key/ciphertext pairs).
+    e1: int | None = None
+    e2: int | None = None
+    c1: int | None = None
+    c2: int | None = None
 
 
 _INT_RE = r"(0x[0-9a-fA-F]+|\d{2,})"
@@ -24,7 +29,7 @@ def _parse_int(tok: str) -> int:
 
 def parse_rsa(text: str) -> RSAParams:
     p = RSAParams()
-    for field in ("n", "e", "c", "p", "q", "d"):
+    for field in ("n", "e1", "e2", "c1", "c2", "e", "c", "p", "q", "d"):
         m = re.search(rf"\b{field}\s*[:=]\s*{_INT_RE}", text)
         if m:
             setattr(p, field, _parse_int(m.group(1)))
@@ -93,14 +98,68 @@ def long_to_bytes(x: int) -> bytes:
     return x.to_bytes(length, "big") if length else b"\x00"
 
 
+def common_modulus(n: int, e1: int, e2: int, c1: int, c2: int) -> int | None:
+    """Recover m when the same message is encrypted under one modulus with two
+    coprime public exponents (the classic common-modulus attack)."""
+    g, a, b = _egcd(e1, e2)
+    if g != 1:
+        return None
+    if a < 0:
+        inv = inverse(c1, n)
+        if inv is None:
+            return None
+        c1, a = inv, -a
+    if b < 0:
+        inv = inverse(c2, n)
+        if inv is None:
+            return None
+        c2, b = inv, -b
+    return (pow(c1, a, n) * pow(c2, b, n)) % n
+
+
+def _convergents(n: int, e: int):
+    """Continued-fraction convergents of e/n (for Wiener's attack)."""
+    cf = []
+    a, b = e, n
+    while b:
+        cf.append(a // b)
+        a, b = b, a % b
+    num0, num1 = 0, 1
+    den0, den1 = 1, 0
+    for q in cf:
+        num0, num1 = num1, q * num1 + num0
+        den0, den1 = den1, q * den1 + den0
+        yield num1, den1
+
+
+def wiener(n: int, e: int) -> int | None:
+    """Wiener's attack: recover a small private exponent d from (n, e)."""
+    for k, d in _convergents(n, e):
+        if k == 0 or (e * d - 1) % k != 0:
+            continue
+        phi = (e * d - 1) // k
+        b = n - phi + 1               # p + q
+        disc = b * b - 4 * n
+        if disc < 0:
+            continue
+        s = math.isqrt(disc)
+        if s * s == disc and (b + s) % 2 == 0:
+            return d
+    return None
+
+
 def attempt_rsa(params: RSAParams) -> dict:
     """Try a sequence of standard weak-RSA attacks. Returns dict with any
     recovered plaintext bytes and a description of the method used."""
     n, e, c = params.n, params.e, params.c
     result: dict = {"method": None, "plaintext": None}
 
-    if c is not None and e is not None and (n is None or params.p):
-        pass
+    # Attack 0: common modulus (same n, two coprime exponents).
+    if n and params.e1 and params.e2 and params.c1 is not None and params.c2 is not None:
+        m = common_modulus(n, params.e1, params.e2, params.c1, params.c2)
+        if m is not None:
+            result.update(method="common modulus", plaintext=long_to_bytes(m))
+            return result
 
     # Attack 1: direct cube/e-th root (no modulus or m^e < n).
     if c is not None and e is not None and e <= 10 and n is None:
@@ -126,6 +185,14 @@ def attempt_rsa(params: RSAParams) -> dict:
             m = pow(c, d, n)
             result.update(method=(result["method"] or "factored") + " + RSA decrypt",
                           plaintext=long_to_bytes(m), p=p, q=q, d=d)
+            return result
+
+    # Attack: Wiener (recoverable when d is small and e is large).
+    if n and e and c is not None and e.bit_length() > n.bit_length() // 2:
+        d = wiener(n, e)
+        if d is not None:
+            m = pow(c, d, n)
+            result.update(method="Wiener (small d)", plaintext=long_to_bytes(m), d=d)
             return result
 
     # Low-exponent root mod n (if m^e slightly exceeds n, try a few k).
