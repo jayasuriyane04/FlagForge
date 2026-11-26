@@ -75,3 +75,45 @@ def lsb_candidates_text(path, min_len: int = 4) -> list[tuple[str, str]]:
         if strings:
             out.append((desc, "\n".join(strings)))
     return out
+
+
+def extract_wav_lsb(path, max_bits: int = 400_000) -> list[tuple[str, bytes]]:
+    """Extract the LSB of each audio sample's low byte from a WAV file."""
+    import wave
+    try:
+        with wave.open(str(path), "rb") as w:
+            sw = w.getsampwidth()
+            nframes = w.getnframes()
+            frames = w.readframes(min(nframes, max_bits))
+    except Exception:
+        return []
+    if sw < 1:
+        return []
+    bits = []
+    for i in range(0, len(frames), sw):      # low byte of each sample (LE)
+        bits.append(frames[i] & 1)
+        if len(bits) >= max_bits:
+            break
+    return [("wav-lsb", _bits_to_bytes(bits))]
+
+
+def wav_lsb_text(path, min_len: int = 4) -> list[tuple[str, str]]:
+    out = []
+    for desc, data in extract_wav_lsb(path):
+        strings = extract_strings(data, min_len=min_len, limit=500)
+        if strings:
+            out.append((desc, "\n".join(strings)))
+    return out
+
+
+def trailing_data(data: bytes, kind: str) -> bytes:
+    """Bytes appended after the logical end of an image (a classic hiding spot)."""
+    if kind == "png":
+        idx = data.rfind(b"IEND")
+        if idx != -1:
+            return data[idx + 8:]          # IEND type + 4-byte CRC
+    elif kind == "jpeg":
+        idx = data.rfind(b"\xff\xd9")
+        if idx != -1:
+            return data[idx + 2:]
+    return b""

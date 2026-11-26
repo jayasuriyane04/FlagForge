@@ -118,6 +118,21 @@ def make_minimal_elf(rodata: bytes) -> bytes:
     return elf_header + rodata + shstr + sh_null + sh_rodata + sh_shstr
 
 
+def make_wav_lsb(message: bytes, path: Path, nsamples: int = 30000) -> None:
+    """Write a 16-bit mono WAV whose sample LSBs encode `message` (msb-first)."""
+    import wave
+    bits = [(b >> (7 - i)) & 1 for b in message for i in range(8)]
+    samples = [0] * nsamples
+    for idx, bit in enumerate(bits):
+        if idx < nsamples:
+            samples[idx] = (samples[idx] & ~1) | bit
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(44100)
+        w.writeframes(b"".join(struct.pack("<h", s) for s in samples))
+
+
 def main() -> None:
     print("Generating challenges in", ROOT)
 
@@ -230,6 +245,29 @@ def main() -> None:
          "strategy": "parse ELF .rodata section / strings", "files": ["checker"]}, indent=2),
         encoding="utf-8")
     print("  generated reverse_elf/  (reverse)")
+
+    # 13. Steganography — LSB-encoded flag in a WAV file
+    flag = "flag{audio_lsb_whispers}"
+    d = ROOT / "stego_wav"; d.mkdir(parents=True, exist_ok=True)
+    make_wav_lsb(flag.encode() + b"\x00", d / "sound.wav")
+    (d / "meta.json").write_text(json.dumps(
+        {"category": "steganography", "difficulty": "medium", "expected_flag": flag,
+         "strategy": "extract LSB of WAV samples", "files": ["sound.wav"]}, indent=2), encoding="utf-8")
+    print("  generated stego_wav/  (steganography)")
+
+    # 14. Steganography — flag appended after a PNG's IEND
+    flag = "flag{data_after_the_image}"
+    d = ROOT / "stego_append"; d.mkdir(parents=True, exist_ok=True)
+    png_bytes = (d / "_tmp.png")
+    Image.new("RGB", (16, 16), (200, 50, 50)).save(png_bytes)
+    appended = png_bytes.read_bytes() + f"\n{flag}\n".encode()
+    png_bytes.unlink()
+    (d / "picture.png").write_bytes(appended)
+    (d / "meta.json").write_text(json.dumps(
+        {"category": "steganography", "difficulty": "easy", "expected_flag": flag,
+         "strategy": "read bytes appended after the PNG IEND chunk", "files": ["picture.png"]},
+        indent=2), encoding="utf-8")
+    print("  generated stego_append/  (steganography)")
 
     print("Done.")
 

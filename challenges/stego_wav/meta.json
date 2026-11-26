@@ -1,0 +1,9 @@
+{
+  "category": "steganography",
+  "difficulty": "medium",
+  "expected_flag": "flag{audio_lsb_whispers}",
+  "strategy": "extract LSB of WAV samples",
+  "files": [
+    "sound.wav"
+  ]
+}

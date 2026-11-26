@@ -1,0 +1,9 @@
+{
+  "category": "steganography",
+  "difficulty": "easy",
+  "expected_flag": "flag{data_after_the_image}",
+  "strategy": "read bytes appended after the PNG IEND chunk",
+  "files": [
+    "picture.png"
+  ]
+}

@@ -3,7 +3,8 @@ from __future__ import annotations
 from ...models import Category, FlagCandidate
 from ...tools import run_command
 from ..base import Solver, SolveContext, SolverResult
-from .lsb import lsb_candidates_text, have_pil
+from ...utils.bytes_util import extract_strings
+from .lsb import lsb_candidates_text, wav_lsb_text, trailing_data, have_pil
 
 
 class StegoSolver(Solver):
@@ -33,6 +34,20 @@ class StegoSolver(Solver):
                 notes.append(f"LSB scan on {art.name} (RGB/R/G/B x msb/lsb)")
             elif art.kind in ("png", "bmp") and not have_pil():
                 notes.append(f"{art.name}: install Pillow for LSB extraction")
+
+            if art.kind == "wav":
+                for variant, text in wav_lsb_text(art.path):
+                    candidates.extend(ctx.scan(text, f"stego:{variant}[{art.name}]", 0.9))
+                notes.append(f"WAV LSB scan on {art.name}")
+
+            # Data appended after an image's logical EOF (PNG IEND / JPEG EOI).
+            if art.kind in ("png", "jpeg"):
+                tail = trailing_data(art.read_bytes(20_000_000), art.kind)
+                if tail:
+                    text = "\n".join(extract_strings(tail, limit=500))
+                    found = ctx.scan(text, f"stego:trailing[{art.name}]", 0.9)
+                    candidates.extend(found)
+                    notes.append(f"{art.name}: {len(tail)} bytes appended after image EOF")
 
             candidates.extend(self._external(ctx, art, notes))
 
